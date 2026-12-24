@@ -104,6 +104,19 @@
         <p id="dialog-core" class="problem-copy"></p>
       </div>
     </section>
+    <section id="dialog-figure-section" class="dialog-section figure-section" hidden>
+      <span>图</span>
+      <div>
+        <div class="figure-head">
+          <h3>方法框架图</h3>
+          <span class="figure-hint">点击放大</span>
+        </div>
+        <button id="dialog-figure-trigger" class="figure-trigger" type="button" aria-label="放大查看方法框架图">
+          <img id="dialog-figure-img" class="figure-img" alt="" decoding="sync">
+        </button>
+        <p id="dialog-figure-caption" class="figure-caption" hidden></p>
+      </div>
+    </section>
     <section class="dialog-section">
       <span>C</span>
       <div>
@@ -116,6 +129,12 @@
       <span>本地归档论文</span>
       <a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开 PDF ↗</a>
     </div>
+  </dialog>
+
+  <dialog id="figure-lightbox" class="figure-lightbox" aria-label="方法框架图大图预览">
+    <button id="lightbox-close" class="close-button lightbox-close" aria-label="关闭大图">×</button>
+    <img id="lightbox-img" class="lightbox-img" alt="">
+    <p id="lightbox-caption" class="lightbox-caption" hidden></p>
   </dialog>
 
   <script src="papers.js"></script>

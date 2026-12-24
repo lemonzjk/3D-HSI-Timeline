@@ -206,6 +206,29 @@
     $('dialog-affiliation').textContent = paper.affiliationFull || paper.affiliation || '';
     $('dialog-context').textContent = paper.context || paper.problem || '';
     $('dialog-core').textContent = paper.coreIdea || paper.problem || '';
+
+    const figSection = $('dialog-figure-section');
+    const figImg = $('dialog-figure-img');
+    const figCaption = $('dialog-figure-caption');
+    if (paper.figure) {
+      figImg.src = paper.figure;
+      figImg.alt = `${paper.shortTitle} 方法框架图`;
+      if (paper.figureCaption) {
+        figCaption.textContent = paper.figureCaption;
+        figCaption.hidden = false;
+      } else {
+        figCaption.textContent = '';
+        figCaption.hidden = true;
+      }
+      figSection.hidden = false;
+    } else {
+      figImg.removeAttribute('src');
+      figImg.alt = '';
+      figCaption.textContent = '';
+      figCaption.hidden = true;
+      figSection.hidden = true;
+    }
+
     $('dialog-contributions').replaceChildren(
       ...(paper.contributions || []).map(text => {
         const li = document.createElement('li');
@@ -652,6 +675,28 @@
   $('dialog-close').addEventListener('click', () => $('paper-dialog').close());
   $('paper-dialog').addEventListener('click', event => {
     if (event.target === $('paper-dialog')) $('paper-dialog').close();
+  });
+
+  const lightbox = $('figure-lightbox');
+  $('dialog-figure-trigger').addEventListener('click', () => {
+    const src = $('dialog-figure-img').getAttribute('src');
+    if (!src) return;
+    $('lightbox-img').src = src;
+    $('lightbox-img').alt = $('dialog-figure-img').alt;
+    const capText = $('dialog-figure-caption').textContent;
+    const lbCap = $('lightbox-caption');
+    if (capText) {
+      lbCap.textContent = capText;
+      lbCap.hidden = false;
+    } else {
+      lbCap.textContent = '';
+      lbCap.hidden = true;
+    }
+    if (!lightbox.open) lightbox.showModal();
+  });
+  $('lightbox-close').addEventListener('click', () => lightbox.close());
+  lightbox.addEventListener('click', event => {
+    if (event.target === lightbox) lightbox.close();
   });
 
   search.addEventListener('input', render);
