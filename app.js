@@ -1,141 +1,96 @@
 (() => {
-  const routes = [
-    { id: 'foundation', number: '01', title: '表示与渲染基础', subtitle: '从隐式辐射场到显式高斯表示', color: '#5477a6', tint: '#e9eef5', note: '3D 场景表示' },
-    { id: 'spectral', number: '02', title: '高光谱三维重建', subtitle: '从光谱场建模到压缩测量重建', color: '#648b68', tint: '#edf2eb', note: '光谱表示与成像' },
-    { id: 'data', number: '03', title: '多模态数据与重建', subtitle: '连接 RGB、光谱与异构传感器', color: '#b27a4d', tint: '#f4eee8', note: '数据与跨模态' },
-    { id: 'materials', number: '04', title: '材料分解与理解', subtitle: '由光谱混合走向三维材料识别', color: '#8d70a3', tint: '#f0edf3', note: '端元与丰度' }
-  ];
+  const routes = {
+    foundation: { label: '表示与渲染基础', short: '表示基础', color: '#5795cb', tint: '#e1edf7' },
+    spectral: { label: '高光谱三维重建', short: '光谱重建', color: '#70a565', tint: '#e6f0e1' },
+    data: { label: '多模态数据与重建', short: '多模态数据', color: '#9072ad', tint: '#eee8f3' },
+    materials: { label: '材料分解与理解', short: '材料理解', color: '#e6aa18', tint: '#fbf1d3' }
+  };
   const papers = [...window.PAPERS].sort((a, b) => a.year - b.year || a.shortTitle.localeCompare(b.shortTitle));
-  const firstYear = Math.min(...papers.map(p => p.year));
-  const lastYear = Math.max(...papers.map(p => p.year));
-  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
+  const years = [...new Set(papers.map(p => p.year))].sort((a, b) => a - b);
   const knownIds = new Set(papers.map(p => p.id));
   const storedRaw = localStorage.getItem('timeline-visible');
   let stored = [];
-  try { const parsed = JSON.parse(storedRaw || '[]'); stored = Array.isArray(parsed) ? parsed : []; } catch { stored = []; }
+  try { stored = JSON.parse(storedRaw || '[]'); } catch { stored = []; }
+  if (!Array.isArray(stored)) stored = [];
   const visible = new Set(stored.filter(id => knownIds.has(id)));
-  if (storedRaw === null) papers.forEach(p => visible.add(p.id));
+  if (storedRaw === null) papers.forEach(paper => visible.add(paper.id));
   let previousIds = [];
   try { previousIds = JSON.parse(localStorage.getItem('timeline-known') || '[]'); } catch { previousIds = []; }
-  if (previousIds.length) {
-    papers.forEach(paper => { if (!previousIds.includes(paper.id)) visible.add(paper.id); });
-  } else if (storedRaw !== null && !stored.includes('3dgs')) {
-    // Migration from the first version, which stored visibility but not the known paper IDs.
-    visible.add('3dgs');
-  }
+  if (!Array.isArray(previousIds)) previousIds = [];
+  if (previousIds.length) papers.forEach(paper => { if (!previousIds.includes(paper.id)) visible.add(paper.id); });
+  else if (storedRaw !== null && !stored.includes('3dgs')) visible.add('3dgs');
   localStorage.setItem('timeline-known', JSON.stringify(papers.map(paper => paper.id)));
   let activeRoute = 'all';
   let activeYear = 'all';
   const $ = id => document.getElementById(id);
   const search = $('search');
-  const board = $('timeline');
 
-  function routeById(id) { return routes.find(route => route.id === id); }
-  function persist() { localStorage.setItem('timeline-visible', JSON.stringify([...visible])); }
-  function createFilters() {
-    const filters = $('category-filters');
-    const entries = [{ id: 'all', label: '全部路线', color: '#64675f' }, ...routes.map(route => ({ id: route.id, label: route.title, color: route.color }))];
-    entries.forEach((entry, i) => {
+  function routeOf(paper) { return routes[paper.category]; }
+  function save() { localStorage.setItem('timeline-visible', JSON.stringify([...visible])); }
+  function buildFilters() {
+    const wrapper = $('category-filters');
+    [['all', '全部路线', '#777a72'], ...Object.entries(routes).map(([id, route]) => [id, route.label, route.color])].forEach(([id, label, color], index) => {
       const button = document.createElement('button');
-      button.className = `filter-chip${i === 0 ? ' active' : ''}`;
-      button.dataset.route = entry.id;
-      button.innerHTML = `<span class="chip-dot" style="--chip:${entry.color}"></span>${entry.label}`;
-      filters.append(button);
+      button.type = 'button'; button.className = `filter-chip${index === 0 ? ' active' : ''}`; button.dataset.route = id;
+      button.innerHTML = `<i style="--dot:${color}"></i>${label}`; wrapper.append(button);
     });
-    filters.addEventListener('click', event => {
-      const button = event.target.closest('.filter-chip');
-      if (!button) return;
+    wrapper.addEventListener('click', event => {
+      const button = event.target.closest('.filter-chip'); if (!button) return;
       activeRoute = button.dataset.route;
-      filters.querySelectorAll('.filter-chip').forEach(el => el.classList.toggle('active', el === button));
+      wrapper.querySelectorAll('.filter-chip').forEach(item => item.classList.toggle('active', item === button));
       render();
     });
     years.forEach(year => $('year-filter').add(new Option(year, year)));
     $('year-filter').addEventListener('change', event => { activeYear = event.target.value; render(); });
   }
-  function createManager() {
-    const list = $('paper-checkboxes');
+  function buildManager() {
+    const wrapper = $('paper-checkboxes');
     papers.forEach(paper => {
-      const route = routeById(paper.category);
-      const label = document.createElement('label'); label.className = 'paper-check';
-      label.innerHTML = `<input type="checkbox" value="${paper.id}" ${visible.has(paper.id) ? 'checked' : ''}><i style="--route:${route.color}"></i><span><b>${paper.shortTitle}</b><small>${paper.year} · ${route.title}</small></span>`;
-      list.append(label);
+      const route = routeOf(paper); const label = document.createElement('label'); label.className = 'paper-check';
+      label.innerHTML = `<input type="checkbox" value="${paper.id}" ${visible.has(paper.id) ? 'checked' : ''}><i style="--route:${route.color}"></i><span>${paper.year} · ${paper.shortTitle}</span>`;
+      wrapper.append(label);
     });
-    list.addEventListener('change', event => {
+    wrapper.addEventListener('change', event => {
       if (event.target.type !== 'checkbox') return;
-      event.target.checked ? visible.add(event.target.value) : visible.delete(event.target.value);
-      persist(); render();
+      event.target.checked ? visible.add(event.target.value) : visible.delete(event.target.value); save(); render();
     });
-    $('show-all').addEventListener('click', () => {
-      papers.forEach(paper => visible.add(paper.id));
-      list.querySelectorAll('input').forEach(input => { input.checked = true; });
-      persist(); render();
-    });
-    $('manage-toggle').addEventListener('click', () => {
-      const panel = $('paper-manager'); const open = panel.hidden;
-      panel.hidden = !open; $('manage-toggle').setAttribute('aria-expanded', String(open));
-    });
+    $('show-all').addEventListener('click', () => { papers.forEach(paper => visible.add(paper.id)); wrapper.querySelectorAll('input').forEach(input => { input.checked = true; }); save(); render(); });
+    $('manage-toggle').addEventListener('click', () => { const panel = $('paper-manager'); const open = panel.hidden; panel.hidden = !open; $('manage-toggle').setAttribute('aria-expanded', String(open)); });
   }
   function matches(paper) {
     const query = search.value.trim().toLocaleLowerCase();
-    return visible.has(paper.id) && (activeRoute === 'all' || paper.category === activeRoute) && (activeYear === 'all' || String(paper.year) === activeYear) && (!query || `${paper.title} ${paper.shortTitle} ${paper.venue} ${paper.authors} ${paper.problem} ${paper.contributions.join(' ')}`.toLocaleLowerCase().includes(query));
+    return visible.has(paper.id) && (activeRoute === 'all' || paper.category === activeRoute) && (activeYear === 'all' || String(paper.year) === activeYear) && (!query || `${paper.title} ${paper.shortTitle} ${paper.venue} ${paper.problem} ${paper.contributions.join(' ')}`.toLocaleLowerCase().includes(query));
   }
   function openPaper(paper) {
-    const route = routeById(paper.category);
-    $('dialog-category').textContent = route.title;
-    $('dialog-category').style.setProperty('--route', route.color);
-    $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`;
-    $('dialog-title').textContent = paper.title;
-    $('dialog-authors').textContent = paper.authors;
-    $('dialog-problem').textContent = paper.problem;
+    const route = routeOf(paper);
+    $('dialog-category').textContent = route.label; $('dialog-category').style.setProperty('--route', route.color); $('dialog-category').style.setProperty('--route-tint', route.tint);
+    $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`; $('dialog-title').textContent = paper.title; $('dialog-authors').textContent = paper.authors; $('dialog-problem').textContent = paper.problem;
     $('dialog-contributions').replaceChildren(...paper.contributions.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
-    $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`;
-    $('paper-dialog').showModal();
+    $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`; $('paper-dialog').showModal();
   }
-  function makeCard(paper, route) {
-    const button = document.createElement('button'); button.className = 'paper-card';
-    button.type = 'button'; button.style.setProperty('--route', route.color); button.style.setProperty('--route-tint', route.tint);
-    button.setAttribute('aria-label', `查看 ${paper.title}`);
-    button.innerHTML = `<span class="paper-card-type">${paper.venue}</span><span class="paper-card-title">${paper.shortTitle}</span><span class="paper-card-arrow" aria-hidden="true">↗</span>`;
-    button.addEventListener('click', () => openPaper(paper));
-    return button;
+  function nodeFor(paper, index, total) {
+    const route = routeOf(paper); const item = document.createElement('article');
+    item.className = `timeline-item ${index % 2 ? 'below' : 'above'}`; item.style.setProperty('--route', route.color); item.style.setProperty('--route-tint', route.tint);
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'timeline-card'; card.setAttribute('aria-label', `查看 ${paper.title}`);
+    card.innerHTML = `<span class="paper-venue">${paper.venue}</span><span class="paper-name">${paper.shortTitle}</span><span class="paper-route">${route.short}</span>`;
+    card.addEventListener('click', () => openPaper(paper)); item.append(card); return item;
   }
   function render() {
-    board.replaceChildren();
-    const found = papers.filter(matches);
-    $('empty-state').hidden = found.length > 0;
-    board.hidden = found.length === 0;
-    $('result-label').textContent = `显示 ${found.length} / ${papers.length} 篇论文 · ${new Set(found.map(p => p.category)).size} 条研究路线`;
-    $('visible-count').textContent = `${visible.size} / ${papers.length}`;
-
-    const ruler = document.createElement('div'); ruler.className = 'year-ruler';
-    const label = document.createElement('div'); label.className = 'ruler-label'; label.innerHTML = '<span>主题路线</span><small>研究方向</small>'; ruler.append(label);
-    years.forEach(year => { const cell = document.createElement('div'); cell.className = 'ruler-year'; cell.textContent = year; ruler.append(cell); });
-    board.append(ruler);
-
-    routes.forEach(route => {
-      const routePapers = found.filter(paper => paper.category === route.id);
-      if (!routePapers.length) return;
-      const row = document.createElement('section'); row.className = 'route-row';
-      row.style.setProperty('--route', route.color); row.style.setProperty('--route-tint', route.tint);
-      const heading = document.createElement('div'); heading.className = 'route-heading';
-      heading.innerHTML = `<div class="route-heading-top"><span class="route-number">${route.number}</span><span class="route-note">${route.note}</span></div><h3>${route.title}</h3><p>${route.subtitle}</p><span class="route-count">${routePapers.length} PAPERS</span>`;
-      row.append(heading);
-      years.forEach(year => {
-        const cell = document.createElement('div'); cell.className = `route-cell${year === years[0] ? ' first-cell' : ''}`;
-        routePapers.filter(paper => paper.year === year).forEach(paper => cell.append(makeCard(paper, route)));
-        row.append(cell);
-      });
-      board.append(row);
+    const shown = papers.filter(matches); const timeline = $('timeline'); timeline.replaceChildren(); timeline.hidden = shown.length === 0; $('empty-state').hidden = shown.length > 0;
+    $('result-label').textContent = `${shown.length} / ${papers.length} PAPERS`; $('visible-count').textContent = `${visible.size}/${papers.length}`;
+    years.forEach((year, index) => { const marker = document.createElement('span'); marker.className = 'year-marker'; marker.textContent = year; marker.style.setProperty('--year-index', index); timeline.append(marker); });
+    shown.forEach((paper, index) => { const item = nodeFor(paper, index, shown.length); item.style.setProperty('--year-index', years.indexOf(paper.year)); item.style.setProperty('--x-offset', '15px'); timeline.append(item); });
+    // Multiple papers in one year share a column and are offset slightly so the timeline stays readable.
+    const perYear = new Map(); shown.forEach(paper => perYear.set(paper.year, (perYear.get(paper.year) || 0) + 1));
+    const used = new Map();
+    shown.forEach((paper, index) => {
+      const items = [...timeline.querySelectorAll('.timeline-item')]; const item = items[index]; const count = perYear.get(paper.year); const offset = used.get(paper.year) || 0; used.set(paper.year, offset + 1);
+      item.style.setProperty('--same-year', count); item.style.setProperty('--x-offset', `${15 + (offset - (count - 1) / 2) * 92}px`);
     });
+    $('legend').replaceChildren(...Object.values(routes).map(route => { const item = document.createElement('span'); item.className = 'legend-item'; item.innerHTML = `<i style="--route:${route.color}"></i>${route.label}`; return item; }));
   }
-  $('reset-filters').addEventListener('click', () => {
-    activeRoute = 'all'; activeYear = 'all'; search.value = ''; $('year-filter').value = 'all';
-    $('category-filters').querySelectorAll('.filter-chip').forEach((button, index) => button.classList.toggle('active', index === 0));
-    render();
-  });
-  $('dialog-close').addEventListener('click', () => $('paper-dialog').close());
-  $('paper-dialog').addEventListener('click', event => { if (event.target === $('paper-dialog')) $('paper-dialog').close(); });
-  search.addEventListener('input', render);
-  document.addEventListener('keydown', event => { if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { event.preventDefault(); search.focus(); } });
-  createFilters(); createManager(); render();
+  $('reset-filters').addEventListener('click', () => { activeRoute = 'all'; activeYear = 'all'; search.value = ''; $('year-filter').value = 'all'; $('category-filters').querySelectorAll('.filter-chip').forEach((button, index) => button.classList.toggle('active', index === 0)); render(); });
+  $('dialog-close').addEventListener('click', () => $('paper-dialog').close()); $('paper-dialog').addEventListener('click', event => { if (event.target === $('paper-dialog')) $('paper-dialog').close(); });
+  search.addEventListener('input', render); document.addEventListener('keydown', event => { if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { event.preventDefault(); search.focus(); } });
+  buildFilters(); buildManager(); render();
 })();

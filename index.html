@@ -3,48 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f2ee">
-  <title>高光谱三维视觉 · 研究路线图</title>
+  <meta name="theme-color" content="#ffffff">
+  <title>高光谱三维视觉 · Paper Timeline</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <div class="eyebrow"><span class="eyebrow-mark"></span> RESEARCH MAP / 2020—2026</div>
-      <div class="hero-title-row">
-        <div><h1>高光谱三维视觉<br><span>研究路线图</span></h1><p class="hero-copy">沿着表示、光谱、多模态与材料理解四条路线，浏览相关工作的演进。</p></div>
-        <div class="hero-index" aria-hidden="true"><span>FIELD NOTES</span><b>HSI<br>× 3D</b><i>001—011</i></div>
-      </div>
-      <div class="hero-foot"><span>按研究主题分轨</span><span>按发表年份排列</span><span>点击论文查看笔记 ↘</span></div>
+  <header class="page-head">
+    <div class="page-head-inner">
+      <div><p class="overline">HYPERSPECTRAL 3D VISION</p><h1>Research Timeline</h1><p class="subtitle">高光谱三维视觉研究路线 · 2020—2026</p></div>
+      <div class="head-mark" aria-hidden="true"><span>11</span><small>papers</small></div>
     </div>
   </header>
-
   <main>
     <section class="controls" aria-label="筛选论文">
       <div class="controls-top">
-        <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.5 15.5 4.1 4.1"></path></svg><input id="search" type="search" placeholder="搜索论文、关键词或 venue" aria-label="搜索论文"><kbd>/</kbd></label>
-        <button id="manage-toggle" class="manage-button" aria-expanded="false" aria-controls="paper-manager"><span class="manage-icon">☷</span> 管理论文 <span class="count-pill" id="visible-count"></span></button>
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索论文、venue 或关键词" aria-label="搜索论文"><kbd>/</kbd></label>
+        <div class="control-actions"><label class="year-control">年份<select id="year-filter" aria-label="按年份筛选"><option value="all">全部</option></select></label><button id="manage-toggle" class="manage-button" aria-expanded="false" aria-controls="paper-manager">管理显示 <b id="visible-count"></b></button></div>
       </div>
-      <div class="filter-row"><span class="filter-kicker">研究路线</span><div id="category-filters" class="filter-options"></div><label class="year-control">年份 <select id="year-filter" aria-label="按年份筛选"><option value="all">全部</option></select></label><button class="reset-button" id="reset-filters">重置筛选</button></div>
-      <div id="paper-manager" class="paper-manager" hidden><div class="manager-heading"><div><b>显示在路线图上的论文</b><span>取消勾选会暂时隐藏条目，偏好保存在本机浏览器</span></div><button id="show-all" class="text-button">显示全部</button></div><div id="paper-checkboxes" class="paper-checkboxes"></div></div>
+      <div class="route-filters"><span>研究路线</span><div id="category-filters" class="filter-options"></div><button id="reset-filters" class="reset-button">重置</button></div>
+      <div id="paper-manager" class="paper-manager" hidden><div class="manager-heading"><b>显示论文</b><span>取消勾选即可从时间轴暂时隐藏</span><button id="show-all" class="text-button">显示全部</button></div><div id="paper-checkboxes" class="paper-checkboxes"></div></div>
     </section>
 
-    <section class="map-section" aria-label="按研究路线排列的时间轴">
-      <div class="map-heading"><div><span class="section-no">01 / OVERVIEW</span><h2>研究路线</h2></div><p>主题路线表达研究方向的归属，年份间距按年度等距排列。</p></div>
-      <div class="map-scroll"><div class="map-board" id="timeline"></div></div>
-      <div class="map-foot"><span id="result-label"></span><span>横向滚动查看完整年份 · 选择卡片打开论文笔记</span></div>
-      <div id="empty-state" class="empty-state" hidden>没有匹配的论文。调整筛选条件或恢复显示条目。</div>
+    <section class="timeline-section" aria-label="论文时间轴">
+      <div class="timeline-caption"><span>FOUNDATION → SPECTRAL → UNDERSTANDING</span><span id="result-label"></span></div>
+      <div class="timeline-scroll"><div id="timeline" class="timeline"></div></div>
+      <div id="empty-state" class="empty-state" hidden>没有匹配的论文。请调整筛选条件。</div>
+      <div class="legend" id="legend"></div>
     </section>
-    <footer><span>HSI × 3D / PERSONAL READING MAP</span><span>新增论文与摘要在 <code>papers.js</code> 中维护</span></footer>
+    <footer><span>LOCAL READING MAP · MAIN PAPERS ONLY</span><span>论文摘要与路线可在 <code>papers.js</code> 中维护</span></footer>
   </main>
 
   <dialog id="paper-dialog" class="paper-dialog" aria-labelledby="dialog-title">
     <button id="dialog-close" class="close-button" aria-label="关闭">×</button>
-    <div class="dialog-topline"><span class="dialog-category" id="dialog-category"></span><span id="dialog-meta" class="dialog-meta"></span></div>
+    <div class="dialog-topline"><span id="dialog-category" class="dialog-category"></span><span id="dialog-meta" class="dialog-meta"></span></div>
     <h2 id="dialog-title"></h2><p id="dialog-authors" class="dialog-authors"></p>
-    <section class="dialog-section"><div class="dialog-section-no">A</div><div><h3>解决的问题</h3><p id="dialog-problem" class="problem-copy"></p></div></section>
-    <section class="dialog-section"><div class="dialog-section-no">B</div><div><h3>方法与贡献</h3><ul id="dialog-contributions" class="contributions"></ul></div></section>
-    <div class="dialog-bottom"><span class="local-file-note">本地归档论文</span><a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开 PDF <span>↗</span></a></div>
+    <section class="dialog-section"><span>A</span><div><h3>解决的问题</h3><p id="dialog-problem" class="problem-copy"></p></div></section>
+    <section class="dialog-section"><span>B</span><div><h3>方法与贡献</h3><ul id="dialog-contributions" class="contributions"></ul></div></section>
+    <div class="dialog-bottom"><span>本地归档论文</span><a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开 PDF ↗</a></div>
   </dialog>
   <script src="papers.js"></script><script src="app.js"></script>
 </body>
