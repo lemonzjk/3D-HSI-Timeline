@@ -83,7 +83,7 @@
       const top = document.createElement('div'); top.className = 'timeline-lane timeline-top'; top.style.gridColumn = String(years.indexOf(year) + 1); top.style.gridRow = '1';
       const axis = document.createElement('div'); axis.className = `timeline-axis${year === years[years.length - 1] ? ' is-last' : ''}`; axis.style.gridColumn = String(years.indexOf(year) + 1); axis.style.gridRow = '2'; axis.innerHTML = `<span>${year}</span>`;
       const bottom = document.createElement('div'); bottom.className = 'timeline-lane timeline-bottom'; bottom.style.gridColumn = String(years.indexOf(year) + 1); bottom.style.gridRow = '3';
-      yearPapers.forEach((paper, index) => { const side = index % 2 ? 'below' : 'above'; (side === 'above' ? top : bottom).append(cardFor(paper, side)); });
+      yearPapers.forEach((paper, index) => { const side = yearPapers.length === 1 ? (years.indexOf(year) % 2 ? 'below' : 'above') : (index % 2 ? 'below' : 'above'); (side === 'above' ? top : bottom).append(cardFor(paper, side)); });
       timeline.append(top, axis, bottom);
     });
     $('legend').replaceChildren(...Object.values(routes).map(route => { const item = document.createElement('span'); item.className = 'legend-item'; item.innerHTML = `<i style="--route:${route.color}"></i>${route.label}`; return item; }));
