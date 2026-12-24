@@ -1,0 +1,76 @@
+# AGENTS.md — 3D HSI Paper Timeline 协作与维护规范
+
+本文件沉淀了本项目的视觉基准、布局约束、数据规范、验收方法与 Git 约定。后续接手的 Agent 在修改代码或补充论文前，请先遵守本文件。
+
+## 1. 项目定位与目录边界
+
+- 项目为纯本地静态网页（无构建步骤、无前端框架），直接由浏览器打开或通过 `python3 -m http.server 8000` 访问。
+- 文件职责：
+  - `index.html`：页面骨架与 `#paper-dialog` 弹窗结构。
+  - `styles.css`：全部视觉样式、浅色 macOS Liquid Glass（液态玻璃）圆润组件、移动端响应式规则。
+  - `app.js`：动态 SVG+HTML 二维防重叠时间轴引擎、筛选/显示管理、图例联动、弹窗渲染及 `?paper=<id>` 深链接。
+  - `papers.js`：论文数据源 `window.PAPERS`（唯一数据维护入口）。
+  - `reference/图片 1.pdf`：**唯一时间轴构图参考源**。
+- **补充材料禁令**：`paper/*-supp.pdf`（如 `HyperGS-supp.pdf`、`MultimodalStudio-supp.pdf`、`UnMix-NeRF-supp.pdf`）按用户要求**不收录为时间轴节点、不删除、不纳入 Git 提交**，始终保持 untracked。
+
+## 2. 时间轴视觉与布局硬规范
+
+1. **参考构图基线（严格遵循 `reference/图片 1.pdf`）**
+   - 纯白画板 + 中央粗黑横向右箭头主轴，严禁改回固定年份列宽网格或深色仪表盘风。
+   - 使用 SVG + HTML 动态测量（`measurePapers`）与二维矩形碰撞检测（`layoutTimeline`）计算每个节点的坐标。
+2. **节点几何结构（历史踩坑重点）**
+   - **圆点位置**：实心彩色圆点必须位于**色块与竖线交界处**（上方节点在色块下方留白处，下方节点在色块上方留白处），**严禁把圆点画在黑色主轴上**。
+   - **机构名位置**：放在色块外侧（上方节点在色块上方，下方节点在色块下方）。
+   - **会议标签（venue）位置**：斜体标注，放在**竖线右侧、紧邻圆点**（上方节点在圆点下方，下方节点在圆点上方）。
+   - **亮点徽章（`highlight`）**：如 `★ Spotlight`，紧贴 venue 文本下方（移动端放在 venue 左侧），且必须通过 `populateVenueElement` 同步参与宽高测量，防止碰撞。
+3. **紧凑度、错层与比例**
+   - 色块宽度必须紧贴文字（`width: max-content`），使用简短 `shortTitle`（如 `3DGS`、`SWR`），严禁拉宽留白。
+   - 节点按时间顺序上下交替，同侧自动在近层与远层之间错开；右侧箭头自然收尾，避免拉出多余空白尾巴。
+4. **取消勾选 / 筛选后的零占位重排**
+   - 被取消勾选或被筛选掉的论文**不得保留任何横/纵向占位**，时间轴必须重新紧凑排布并动态收缩上下画板高度。
+   - 图例卡（`.timeline-legend` / `.mobile-legend`）**只显示当前可见论文中实际存在的路线**，空路线不占图例空间。
+   - 顶部角标论文数（`#total-count`）与副标题年份跨度（`#year-span`）须实时同步当前可见子集。
+5. **macOS Liquid Glass 与圆润风格**
+   - 详情弹窗 `#paper-dialog` 采用浅色 macOS Tahoe Liquid Glass 风格：大圆角（`26px`）、高模糊高饱和毛玻璃（`blur(28px) saturate(190%)`）、顶部高光内描边与 `::before` 渐变亮边、多层浮影、根据论文路线动态微调光晕色，内部 `A / B / C` 三段内容采用嵌套圆角子卡片，关闭按钮与标签/PDF 按钮采用圆形或胶囊形。
+   - 全局控件（搜索框、筛选芯片、管理按钮、管理抽屉、时间轴色块、亮点徽章、右下角图例卡、移动端卡片）保持圆润协调，并保留 `@media (prefers-reduced-transparency: reduce)` 实体白底降级。
+6. **移动端（≤640px）**
+   - 自动隐藏横向时间轴 `.timeline-scroll`，展示纵向 `.timeline-mobile`。
+   - 纵向黑色时间轴线必须挂在 `.mobile-track` 上，**从 `.mobile-legend` 下方起始，严禁穿过图例卡**。
+
+## 3. `papers.js` 数据与摘要写作规范
+
+### 字段表
+- `id`：唯一英文短 ID（如 `hs-nerf`）。
+- `title`：论文完整英文标题。
+- `shortTitle`：时间轴色块内紧凑简称（如 `3DGS`、`SWR`、`HyperGS`）。
+- `year`：数字年份；同年份内按数组出现顺序排列。
+- `venue`：详情弹窗显示的完整会议/期刊信息。
+- `shortVenue`：时间轴斜体简写（如 `CVPR'25`、`CVPRW'25`、`arXiv'26`）。
+- `highlight`（可选）：亮点/奖项标注（如 `Spotlight`、`Oral`、`Highlight`、`Best Paper`）。**必须有据可查**（文件名或论文明确标注），禁止臆造。
+- `affiliation`：时间轴显示的**简洁中文大学/机构名**（如 `萨里大学`、`佐治亚理工学院`、`湖南大学`）。
+- `affiliationFull`：详情弹窗显示的中文完整机构列表。
+- `category`：四条固定路线之一：
+  - `foundation`（表示与渲染基础，蓝 `#5b9bd5` / 浅底 `#deebf7`）
+  - `spectral`（高光谱三维重建，绿 `#6fa843` / 浅底 `#e2f0d9`）
+  - `data`（多模态数据与重建，紫 `#8e6bbf` / 浅底 `#ede4f7`）
+  - `materials`（材料分解与理解，金 `#eeb211` / 浅底 `#fff2cc`）
+- `authors`、`file`（位于 `paper/` 下的主论文 PDF 文件名）。
+
+### 三层摘要写作标准（禁止空泛套话）
+- `context`（任务背景与现有方法）：说明任务背景、已有典型方法怎么做、具体存在什么局限。
+- `coreIdea`（核心思想）：用**一句话**点明作者的核心解决方案（尽量贴近论文原文表述）。
+- `contributions`（方法细节与贡献）：**3～4 条**短列表，写清具体机制/表示/数据集/约束（例如不要误把 `HyperGS` 说成“所有操作都在隐空间”，准确表述为“高光谱外观特征编码进紧凑潜空间”）。
+
+## 4. 验证与 Git 工作流规范
+
+1. **静态校验**：每次改动 JS 或数据后执行 `node --check app.js && node --check papers.js`，并核对所有 `paper.file` 在 `paper/` 中存在且字段完整。
+2. **真实截图验收（必须）**
+   - 修改样式或布局后，启动临时服务（如 `python3 -m http.server 8765 --bind 127.0.0.1`），分别验收：
+     - 桌面主时间轴（`1420×900`）
+     - 展开的详情弹窗（`1420×900`，可访问 `/?paper=hs-nerf`）
+     - 移动端纵向布局（`390×844`）
+   - **Snap Firefox 沙盒注意**：本机 `firefox` 为 Snap 包，无头截图时 `--profile` 和 `--screenshot` **必须放在 Snap 可写目录**（如 `/home/r2/snap/firefox/common/tmp_verify/`），写到项目目录或 `/home/r2/.gemini/...` 会静默失败且不生成文件。
+   - 验收完成后**立即删除临时目录并停止临时 HTTP 服务**，严禁在仓库中残留 `.tmp-profile/` 或临时截图。
+3. **Git 提交边界**
+   - 仅提交网页源码（`index.html`、`styles.css`、`app.js`、`papers.js`）、文档（`README.md`、`AGENTS.md`）与新增的主论文 PDF。
+   - 提交前运行 `git status -s` 确认无临时文件，且 `paper/*-supp.pdf` 保持未跟踪状态。

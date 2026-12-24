@@ -180,6 +180,11 @@
 
   function openPaper(paper) {
     const route = routeOf(paper);
+    const dialog = $('paper-dialog');
+    dialog.style.setProperty('--route', route.color);
+    dialog.style.setProperty('--route-ink', route.ink);
+    dialog.style.setProperty('--route-tint', route.tint);
+
     const cat = $('dialog-category');
     cat.textContent = route.label;
     cat.style.setProperty('--route', route.color);
@@ -209,13 +214,15 @@
       })
     );
     $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`;
-    $('paper-dialog').showModal();
+    if (!dialog.open) dialog.showModal();
   }
 
-  function createLegendElement(className = 'timeline-legend') {
+  function createLegendElement(className = 'timeline-legend', shown = null) {
     const box = document.createElement('div');
     box.className = className;
+    const presentRoutes = shown && shown.length ? new Set(shown.map(p => p.category)) : null;
     Object.entries(routes).forEach(([id, route]) => {
+      if (presentRoutes && !presentRoutes.has(id)) return;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `legend-btn${activeRoute !== 'all' && activeRoute !== id ? ' is-dim' : ''}`;
@@ -291,7 +298,7 @@
       };
     });
 
-    const legendProbe = createLegendElement('timeline-legend');
+    const legendProbe = createLegendElement('timeline-legend', list);
     legendProbe.style.position = 'static';
     probe.replaceChildren(legendProbe);
     const legendRect = legendProbe.getBoundingClientRect();
@@ -415,11 +422,16 @@
 
     canvasW = Math.max(canvasW, legendSize.width + 120);
 
-    let topExtent = Math.max(178, ...nodes.filter(n => n.side === 'above').map(n => Math.ceil(-n.cardTop) + 26));
+    const aboveNodes = nodes.filter(n => n.side === 'above');
+    const belowNodes = nodes.filter(n => n.side === 'below');
+    let topExtent = Math.max(
+      aboveNodes.length ? 124 : 84,
+      ...aboveNodes.map(n => Math.ceil(-n.cardTop) + 24)
+    );
     let bottomExtent = Math.max(
-      178,
-      legendSize.height + 28,
-      ...nodes.filter(n => n.side === 'below').map(n => Math.ceil(n.cardBottom) + 26)
+      belowNodes.length ? 124 : 84,
+      legendSize.height + 26,
+      ...belowNodes.map(n => Math.ceil(n.cardBottom) + 24)
     );
 
     // Guarantee bottom-right legend never overlaps any below-axis node, stem, or venue label.
@@ -566,7 +578,7 @@
       stage.append(btn, venue);
     });
 
-    stage.append(createLegendElement('timeline-legend'));
+    stage.append(createLegendElement('timeline-legend', shown));
   }
 
   function renderMobile(shown) {
@@ -574,7 +586,7 @@
     mobile.replaceChildren();
     if (!shown.length) return;
 
-    mobile.append(createLegendElement('mobile-legend'));
+    mobile.append(createLegendElement('mobile-legend', shown));
     const track = document.createElement('div');
     track.className = 'mobile-track';
     shown.forEach(paper => {
@@ -603,8 +615,21 @@
     mobile.append(track);
   }
 
+  function updateHeaderSummary(shown) {
+    $('total-count').textContent = String(shown.length);
+    if (!shown.length) {
+      $('year-span').textContent = '—';
+      return;
+    }
+    const shownYears = shown.map(p => p.year);
+    const minY = Math.min(...shownYears);
+    const maxY = Math.max(...shownYears);
+    $('year-span').textContent = minY === maxY ? String(minY) : `${minY}—${maxY}`;
+  }
+
   function render() {
     const shown = papers.filter(matches);
+    updateHeaderSummary(shown);
     $('result-label').textContent = `${shown.length} / ${papers.length} PAPERS`;
     $('visible-count').textContent = `${visible.size}/${papers.length}`;
     $('empty-state').hidden = shown.length > 0;
@@ -647,6 +672,11 @@
   buildFilters();
   buildManager();
   render();
+  const initialPaperId = new URLSearchParams(window.location.search).get('paper');
+  if (initialPaperId) {
+    const targetPaper = papers.find(p => p.id === initialPaperId);
+    if (targetPaper) openPaper(targetPaper);
+  }
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(render);
   }
