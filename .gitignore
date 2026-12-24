@@ -1,0 +1,6 @@
+# Local paper PDFs (kept locally for viewing/annotations, excluded from Git)
+paper/*.pdf
+
+# OS / temp artifacts
+.DS_Store
+.tmp-profile/

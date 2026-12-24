@@ -11,7 +11,7 @@
   - `app.js`：动态 SVG+HTML 二维防重叠时间轴引擎、筛选/显示管理、图例联动、弹窗渲染及 `?paper=<id>` 深链接。
   - `papers.js`：论文数据源 `window.PAPERS`（唯一数据维护入口）。
   - `reference/图片 1.pdf`：**唯一时间轴构图参考源**。
-- **补充材料禁令**：`paper/*-supp.pdf`（如 `HyperGS-supp.pdf`、`MultimodalStudio-supp.pdf`、`UnMix-NeRF-supp.pdf`）按用户要求**不收录为时间轴节点、不删除、不纳入 Git 提交**，始终保持 untracked。
+- **论文 PDF 本地保存原则**：所有 `paper/*.pdf`（含主论文与 `*-supp.pdf`）已通过 `.gitignore` 排除，**仅保留本地供查看和批注，严禁强制提交进 Git（禁用 `git add -f`）**；其中 `paper/*-supp.pdf` 仍按用户要求不收录为时间轴节点、不删除。
 
 ## 2. 时间轴视觉与布局硬规范
 
@@ -74,5 +74,5 @@
    - **Snap Firefox 沙盒注意**：本机 `firefox` 为 Snap 包，无头截图时 `--profile` 和 `--screenshot` **必须放在 Snap 可写目录**（如 `/home/r2/snap/firefox/common/tmp_verify/`），写到项目目录或 `/home/r2/.gemini/...` 会静默失败且不生成文件。
    - 验收完成后**立即删除临时目录并停止临时 HTTP 服务**，严禁在仓库中残留 `.tmp-profile/` 或临时截图。
 3. **Git 提交边界**
-   - 仅提交网页源码（`index.html`、`styles.css`、`app.js`、`papers.js`）、文档（`README.md`、`AGENTS.md`）与新增的主论文 PDF。
-   - 提交前运行 `git status -s` 确认无临时文件，且 `paper/*-supp.pdf` 保持未跟踪状态。
+   - 仅提交网页源码（`index.html`、`styles.css`、`app.js`、`papers.js`）、文档（`README.md`、`AGENTS.md`）、`.gitignore`、框架图（`assets/figures/*.webp`）与参考图（`reference/图片 1.pdf`）。
+   - **严禁提交 `paper/*.pdf`**，提交前运行 `git status -s` 确认无临时文件且工作区干净。

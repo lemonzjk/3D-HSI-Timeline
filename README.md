@@ -14,7 +14,7 @@ python3 -m http.server 8000
 
 ## 添加论文
 
-1. 将主论文 PDF 放入 `paper/`。
+1. 将主论文 PDF 放入 `paper/`（`paper/*.pdf` 已加入 `.gitignore`，仅保留本地供打开和批注，不进入 Git 仓库）。
 2. 在 `papers.js` 的 `window.PAPERS` 数组中添加记录（同年份内按数组顺序排列）。字段说明：
    - `id`：唯一英文标识
    - `title`：论文完整英文标题
