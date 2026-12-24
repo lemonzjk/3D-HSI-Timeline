@@ -59,33 +59,32 @@
   }
   function matches(paper) {
     const query = search.value.trim().toLocaleLowerCase();
-    return visible.has(paper.id) && (activeRoute === 'all' || paper.category === activeRoute) && (activeYear === 'all' || String(paper.year) === activeYear) && (!query || `${paper.title} ${paper.shortTitle} ${paper.venue} ${paper.problem} ${paper.contributions.join(' ')}`.toLocaleLowerCase().includes(query));
+    return visible.has(paper.id) && (activeRoute === 'all' || paper.category === activeRoute) && (activeYear === 'all' || String(paper.year) === activeYear) && (!query || `${paper.title} ${paper.shortTitle} ${paper.venue} ${paper.context} ${paper.coreIdea} ${paper.contributions.join(' ')}`.toLocaleLowerCase().includes(query));
   }
   function openPaper(paper) {
     const route = routeOf(paper);
     $('dialog-category').textContent = route.label; $('dialog-category').style.setProperty('--route', route.color); $('dialog-category').style.setProperty('--route-tint', route.tint);
-    $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`; $('dialog-title').textContent = paper.title; $('dialog-authors').textContent = paper.authors; $('dialog-problem').textContent = paper.problem;
+    $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`; $('dialog-title').textContent = paper.title; $('dialog-authors').textContent = paper.authors;
+    $('dialog-context').textContent = paper.context || paper.problem; $('dialog-core').textContent = paper.coreIdea || paper.problem;
     $('dialog-contributions').replaceChildren(...paper.contributions.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
     $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`; $('paper-dialog').showModal();
   }
-  function nodeFor(paper, index, total) {
-    const route = routeOf(paper); const item = document.createElement('article');
-    item.className = `timeline-item ${index % 2 ? 'below' : 'above'}`; item.style.setProperty('--route', route.color); item.style.setProperty('--route-tint', route.tint);
-    const card = document.createElement('button'); card.type = 'button'; card.className = 'timeline-card'; card.setAttribute('aria-label', `查看 ${paper.title}`);
-    card.innerHTML = `<span class="paper-venue">${paper.venue}</span><span class="paper-name">${paper.shortTitle}</span><span class="paper-route">${route.short}</span>`;
-    card.addEventListener('click', () => openPaper(paper)); item.append(card); return item;
+  function cardFor(paper, side) {
+    const route = routeOf(paper); const card = document.createElement('button');
+    card.type = 'button'; card.className = `timeline-card ${side}`; card.style.setProperty('--route', route.color); card.style.setProperty('--route-tint', route.tint); card.setAttribute('aria-label', `查看 ${paper.title}`);
+    card.innerHTML = `<span class="paper-venue">${paper.venue}</span><span class="paper-name">${paper.shortTitle}</span>`;
+    card.addEventListener('click', () => openPaper(paper)); return card;
   }
   function render() {
     const shown = papers.filter(matches); const timeline = $('timeline'); timeline.replaceChildren(); timeline.hidden = shown.length === 0; $('empty-state').hidden = shown.length > 0;
     $('result-label').textContent = `${shown.length} / ${papers.length} PAPERS`; $('visible-count').textContent = `${visible.size}/${papers.length}`;
-    years.forEach((year, index) => { const marker = document.createElement('span'); marker.className = 'year-marker'; marker.textContent = year; marker.style.setProperty('--year-index', index); timeline.append(marker); });
-    shown.forEach((paper, index) => { const item = nodeFor(paper, index, shown.length); item.style.setProperty('--year-index', years.indexOf(paper.year)); item.style.setProperty('--x-offset', '15px'); timeline.append(item); });
-    // Multiple papers in one year share a column and are offset slightly so the timeline stays readable.
-    const perYear = new Map(); shown.forEach(paper => perYear.set(paper.year, (perYear.get(paper.year) || 0) + 1));
-    const used = new Map();
-    shown.forEach((paper, index) => {
-      const items = [...timeline.querySelectorAll('.timeline-item')]; const item = items[index]; const count = perYear.get(paper.year); const offset = used.get(paper.year) || 0; used.set(paper.year, offset + 1);
-      item.style.setProperty('--same-year', count); item.style.setProperty('--x-offset', `${15 + (offset - (count - 1) / 2) * 92}px`);
+    years.forEach(year => {
+      const yearPapers = shown.filter(paper => paper.year === year);
+      const top = document.createElement('div'); top.className = 'timeline-lane timeline-top'; top.style.gridColumn = String(years.indexOf(year) + 1); top.style.gridRow = '1';
+      const axis = document.createElement('div'); axis.className = `timeline-axis${year === years[years.length - 1] ? ' is-last' : ''}`; axis.style.gridColumn = String(years.indexOf(year) + 1); axis.style.gridRow = '2'; axis.innerHTML = `<span>${year}</span>`;
+      const bottom = document.createElement('div'); bottom.className = 'timeline-lane timeline-bottom'; bottom.style.gridColumn = String(years.indexOf(year) + 1); bottom.style.gridRow = '3';
+      yearPapers.forEach((paper, index) => { const side = index % 2 ? 'below' : 'above'; (side === 'above' ? top : bottom).append(cardFor(paper, side)); });
+      timeline.append(top, axis, bottom);
     });
     $('legend').replaceChildren(...Object.values(routes).map(route => { const item = document.createElement('span'); item.className = 'legend-item'; item.innerHTML = `<i style="--route:${route.color}"></i>${route.label}`; return item; }));
   }
