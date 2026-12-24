@@ -1,21 +1,34 @@
 # Hyperspectral 3D Vision Paper Timeline
 
-本地静态网页，用于浏览高光谱三维视觉相关论文。页面参考 `reference/图片 1.pdf` 的白底横向时间轴构图，论文节点上下交错，四条研究路线使用不同颜色区分。页面支持关键词搜索、按路线和年份筛选、逐篇控制显示，以及点击论文查看问题描述、方法贡献和本地 PDF。
+本地静态网页，用于浏览高光谱三维视觉相关论文。页面严格参考 `reference/图片 1.pdf` 的白底横向时间轴构图：中央粗黑横向箭头时间轴、论文节点上下交错且分近/远两层动态排布、实心圆点位于色块与竖线交界处、斜体 venue 标注在竖线右侧、机构名紧贴色块外侧、右下角为带边框的路线图例卡。
+
+支持关键词搜索、按研究路线（含图例点击）和年份筛选、逐篇控制显示、窄屏自动切换纵向时间轴，以及点击论文弹出三层摘要面板（任务背景与现有方法、核心思想、方法细节与贡献）并打开本地 PDF。
 
 ## 运行
 
-可直接打开 `index.html`。如果浏览器限制本地文件链接，建议在项目目录启动一个静态服务器，例如：
+可直接打开 `index.html`，或在项目目录启动静态服务器后访问 `http://localhost:8000`：
 
 ```bash
 python3 -m http.server 8000
 ```
 
-然后访问 `http://localhost:8000`。
-
 ## 添加论文
 
 1. 将主论文 PDF 放入 `paper/`。
-2. 在 `papers.js` 的 `window.PAPERS` 数组中添加记录，`file` 填写 PDF 文件名。
-3. 填写年份、venue、类别、问题概述和 3 至 4 条方法贡献。可用类别为 `foundation`（表示与渲染基础）、`spectral`（高光谱三维重建）、`data`（多模态数据与重建）、`materials`（材料分解与理解）。
+2. 在 `papers.js` 的 `window.PAPERS` 数组中添加记录（同年份内按数组顺序排列）。字段说明：
+   - `id`：唯一英文标识
+   - `title`：论文完整英文标题
+   - `shortTitle`：时间轴色块内显示的简短名称（如 `3DGS`、`SWR`）
+   - `year`：发表年份（数字）
+   - `venue`：详情弹窗显示的完整会议/期刊信息
+   - `shortVenue`：时间轴竖线旁显示的简短斜体标注（如 `CVPR'25`、`arXiv'26`）
+   - `affiliation`：时间轴显示的简称机构
+   - `affiliationFull`：详情弹窗显示的完整机构名称
+   - `category`：研究路线，`foundation`（表示与渲染基础）、`spectral`（高光谱三维重建）、`data`（多模态数据与重建）、`materials`（材料分解与理解）
+   - `authors`：作者列表
+   - `file`：`paper/` 目录下的 PDF 文件名
+   - `context`：任务背景、已有方法与现有问题
+   - `coreIdea`：一句话核心思想
+   - `contributions`：3 至 4 条方法细节与贡献列表
 
-论文是否显示保存在当前浏览器的 localStorage 中，不会改动 `papers.js` 或 PDF 文件。新添加到 `papers.js` 的论文会默认显示。
+论文显示状态保存在浏览器 `localStorage` 中；新添加到 `papers.js` 的论文会默认显示。

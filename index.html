@@ -10,38 +10,114 @@
 <body>
   <header class="page-head">
     <div class="page-head-inner">
-      <div><p class="overline">HYPERSPECTRAL 3D VISION</p><h1>Research Timeline</h1><p class="subtitle">高光谱三维视觉研究路线 · 2020—2026</p></div>
-      <div class="head-mark" aria-hidden="true"><span>11</span><small>papers</small></div>
+      <div>
+        <p class="overline">HYPERSPECTRAL 3D VISION</p>
+        <h1>Research Timeline</h1>
+        <p class="subtitle">高光谱三维视觉研究路线 · <span id="year-span">2020—2026</span></p>
+      </div>
+      <div class="head-mark" aria-hidden="true"><span id="total-count">0</span><small>papers</small></div>
     </div>
   </header>
+
   <main>
     <section class="controls" aria-label="筛选论文">
       <div class="controls-top">
-        <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索论文、venue 或关键词" aria-label="搜索论文"><kbd>/</kbd></label>
-        <div class="control-actions"><label class="year-control">年份<select id="year-filter" aria-label="按年份筛选"><option value="all">全部</option></select></label><button id="manage-toggle" class="manage-button" aria-expanded="false" aria-controls="paper-manager">管理显示 <b id="visible-count"></b></button></div>
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="搜索论文、机构、venue 或关键词" aria-label="搜索论文">
+          <kbd>/</kbd>
+        </label>
+        <div class="control-actions">
+          <label class="year-control">年份
+            <select id="year-filter" aria-label="按年份筛选">
+              <option value="all">全部</option>
+            </select>
+          </label>
+          <button id="manage-toggle" class="manage-button" aria-expanded="false" aria-controls="paper-manager">
+            管理显示 <b id="visible-count"></b>
+          </button>
+        </div>
       </div>
-      <div class="route-filters"><span>研究路线</span><div id="category-filters" class="filter-options"></div><button id="reset-filters" class="reset-button">重置</button></div>
-      <div id="paper-manager" class="paper-manager" hidden><div class="manager-heading"><b>显示论文</b><span>取消勾选即可从时间轴暂时隐藏</span><button id="show-all" class="text-button">显示全部</button></div><div id="paper-checkboxes" class="paper-checkboxes"></div></div>
+
+      <div class="route-filters">
+        <span>研究路线</span>
+        <div id="category-filters" class="filter-options"></div>
+        <button id="reset-filters" class="reset-button">重置</button>
+      </div>
+
+      <div id="paper-manager" class="paper-manager" hidden>
+        <div class="manager-heading">
+          <b>显示论文</b>
+          <span>取消勾选即可从时间轴暂时隐藏</span>
+          <div class="manager-actions">
+            <button id="show-all" class="text-button" type="button">显示全部</button>
+            <button id="hide-all" class="text-button" type="button">清空选择</button>
+          </div>
+        </div>
+        <div id="paper-checkboxes" class="paper-checkboxes"></div>
+      </div>
     </section>
 
     <section class="timeline-section" aria-label="论文时间轴">
-      <div class="timeline-caption"><span>FOUNDATION → SPECTRAL → UNDERSTANDING</span><span id="result-label"></span></div>
-      <div class="timeline-scroll"><div id="timeline" class="timeline"></div></div>
+      <div class="timeline-caption">
+        <span>FOUNDATION → SPECTRAL → UNDERSTANDING</span>
+        <span id="result-label"></span>
+      </div>
+
+      <div id="timeline-scroll" class="timeline-scroll">
+        <div id="timeline-stage" class="timeline-stage" aria-live="polite"></div>
+      </div>
+
+      <div id="timeline-mobile" class="timeline-mobile" aria-label="移动端纵向时间轴"></div>
+
       <div id="empty-state" class="empty-state" hidden>没有匹配的论文。请调整筛选条件。</div>
-      <div class="legend" id="legend"></div>
     </section>
-    <footer><span>LOCAL READING MAP · MAIN PAPERS ONLY</span><span>论文摘要与路线可在 <code>papers.js</code> 中维护</span></footer>
+
+    <footer>
+      <span>LOCAL READING MAP · MAIN PAPERS ONLY</span>
+      <span>论文摘要、机构与路线可在 <code>papers.js</code> 中维护</span>
+    </footer>
   </main>
 
   <dialog id="paper-dialog" class="paper-dialog" aria-labelledby="dialog-title">
     <button id="dialog-close" class="close-button" aria-label="关闭">×</button>
-    <div class="dialog-topline"><span id="dialog-category" class="dialog-category"></span><span id="dialog-meta" class="dialog-meta"></span></div>
-    <h2 id="dialog-title"></h2><p id="dialog-authors" class="dialog-authors"></p>
-    <section class="dialog-section"><span>A</span><div><h3>任务背景与现有方法</h3><p id="dialog-context" class="problem-copy"></p></div></section>
-    <section class="dialog-section core-section"><span>B</span><div><h3>核心思想</h3><p id="dialog-core" class="problem-copy"></p></div></section>
-    <section class="dialog-section"><span>C</span><div><h3>方法细节与贡献</h3><ul id="dialog-contributions" class="contributions"></ul></div></section>
-    <div class="dialog-bottom"><span>本地归档论文</span><a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开 PDF ↗</a></div>
+    <div class="dialog-topline">
+      <span id="dialog-category" class="dialog-category"></span>
+      <span id="dialog-meta" class="dialog-meta"></span>
+    </div>
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-authors" class="dialog-authors"></p>
+    <p id="dialog-affiliation" class="dialog-affiliation"></p>
+
+    <section class="dialog-section">
+      <span>A</span>
+      <div>
+        <h3>任务背景与现有方法</h3>
+        <p id="dialog-context" class="problem-copy"></p>
+      </div>
+    </section>
+    <section class="dialog-section core-section">
+      <span>B</span>
+      <div>
+        <h3>核心思想</h3>
+        <p id="dialog-core" class="problem-copy"></p>
+      </div>
+    </section>
+    <section class="dialog-section">
+      <span>C</span>
+      <div>
+        <h3>方法细节与贡献</h3>
+        <ul id="dialog-contributions" class="contributions"></ul>
+      </div>
+    </section>
+
+    <div class="dialog-bottom">
+      <span>本地归档论文</span>
+      <a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开 PDF ↗</a>
+    </div>
   </dialog>
-  <script src="papers.js"></script><script src="app.js"></script>
+
+  <script src="papers.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

@@ -1,114 +1,623 @@
 (() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
   const routes = {
-    foundation: { label: '表示与渲染基础', short: '表示基础', color: '#5795cb', tint: '#e1edf7' },
-    spectral: { label: '高光谱三维重建', short: '光谱重建', color: '#70a565', tint: '#e6f0e1' },
-    data: { label: '多模态数据与重建', short: '多模态数据', color: '#9072ad', tint: '#eee8f3' },
-    materials: { label: '材料分解与理解', short: '材料理解', color: '#e6aa18', tint: '#fbf1d3' }
+    foundation: { label: '表示与渲染基础', color: '#5b9bd5', ink: '#2d6296', tint: '#deebf7' },
+    spectral: { label: '高光谱三维重建', color: '#6fa843', ink: '#3d6e1d', tint: '#e2f0d9' },
+    data: { label: '多模态数据与重建', color: '#8e6bbf', ink: '#5b3a8c', tint: '#ede4f7' },
+    materials: { label: '材料分解与理解', color: '#eeb211', ink: '#8a6200', tint: '#fff2cc' }
   };
-  const papers = [...window.PAPERS].sort((a, b) => a.year - b.year || a.shortTitle.localeCompare(b.shortTitle));
+
+  // Sort chronologically by year while preserving original array order for same-year ties.
+  const papers = (window.PAPERS || [])
+    .map((paper, index) => ({ ...paper, _order: index }))
+    .sort((a, b) => a.year - b.year || a._order - b._order);
+
   const years = [...new Set(papers.map(p => p.year))].sort((a, b) => a - b);
   const knownIds = new Set(papers.map(p => p.id));
+
+  // Restore visibility selection while automatically showing newly added papers.
   const storedRaw = localStorage.getItem('timeline-visible');
   let stored = [];
   try { stored = JSON.parse(storedRaw || '[]'); } catch { stored = []; }
   if (!Array.isArray(stored)) stored = [];
   const visible = new Set(stored.filter(id => knownIds.has(id)));
-  if (storedRaw === null) papers.forEach(paper => visible.add(paper.id));
+  if (storedRaw === null) {
+    papers.forEach(paper => visible.add(paper.id));
+  }
   let previousIds = [];
   try { previousIds = JSON.parse(localStorage.getItem('timeline-known') || '[]'); } catch { previousIds = []; }
   if (!Array.isArray(previousIds)) previousIds = [];
-  if (previousIds.length) papers.forEach(paper => { if (!previousIds.includes(paper.id)) visible.add(paper.id); });
-  else if (storedRaw !== null && !stored.includes('3dgs')) visible.add('3dgs');
-  localStorage.setItem('timeline-known', JSON.stringify(papers.map(paper => paper.id)));
+  if (previousIds.length) {
+    papers.forEach(paper => {
+      if (!previousIds.includes(paper.id)) visible.add(paper.id);
+    });
+  }
+  localStorage.setItem('timeline-known', JSON.stringify(papers.map(p => p.id)));
+
   let activeRoute = 'all';
   let activeYear = 'all';
+
   const $ = id => document.getElementById(id);
   const search = $('search');
 
-  function routeOf(paper) { return routes[paper.category]; }
-  function save() { localStorage.setItem('timeline-visible', JSON.stringify([...visible])); }
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  function routeOf(paper) {
+    return routes[paper.category] || routes.foundation;
+  }
+
+  function venueLabel(paper) {
+    return paper.shortVenue || paper.venue;
+  }
+
+  function venueColor(paper) {
+    const tag = `${paper.shortVenue || ''} ${paper.venue || ''}`.toLowerCase();
+    if (tag.includes('cvpr')) return '#4a78b5';
+    if (tag.includes('arxiv')) return '#b02a2a';
+    if (tag.includes('3dv') || tag.includes('icassp')) return '#7550a3';
+    return '#222222';
+  }
+
+  function saveVisibility() {
+    localStorage.setItem('timeline-visible', JSON.stringify([...visible]));
+  }
+
+  function syncRouteChips() {
+    document.querySelectorAll('#category-filters .filter-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.route === activeRoute);
+    });
+  }
+
+  function setRouteFilter(routeId) {
+    activeRoute = (activeRoute === routeId && routeId !== 'all') ? 'all' : routeId;
+    syncRouteChips();
+    render();
+  }
+
+  function initHeaderMeta() {
+    $('total-count').textContent = String(papers.length);
+    if (years.length > 1) {
+      $('year-span').textContent = `${years[0]}—${years[years.length - 1]}`;
+    } else if (years.length === 1) {
+      $('year-span').textContent = String(years[0]);
+    }
+  }
+
   function buildFilters() {
     const wrapper = $('category-filters');
-    [['all', '全部路线', '#777a72'], ...Object.entries(routes).map(([id, route]) => [id, route.label, route.color])].forEach(([id, label, color], index) => {
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = `filter-chip${index === 0 ? ' active' : ''}`; button.dataset.route = id;
-      button.innerHTML = `<i style="--dot:${color}"></i>${label}`; wrapper.append(button);
+    const items = [
+      ['all', '全部路线', '#777a72'],
+      ...Object.entries(routes).map(([id, route]) => [id, route.label, route.color])
+    ];
+    items.forEach(([id, label, color], index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `filter-chip${index === 0 ? ' active' : ''}`;
+      btn.dataset.route = id;
+      btn.innerHTML = `<i style="--dot:${color}"></i>${label}`;
+      btn.addEventListener('click', () => {
+        activeRoute = id;
+        syncRouteChips();
+        render();
+      });
+      wrapper.append(btn);
     });
-    wrapper.addEventListener('click', event => {
-      const button = event.target.closest('.filter-chip'); if (!button) return;
-      activeRoute = button.dataset.route;
-      wrapper.querySelectorAll('.filter-chip').forEach(item => item.classList.toggle('active', item === button));
+
+    const yearSelect = $('year-filter');
+    years.forEach(year => yearSelect.add(new Option(year, year)));
+    yearSelect.addEventListener('change', event => {
+      activeYear = event.target.value;
       render();
     });
-    years.forEach(year => $('year-filter').add(new Option(year, year)));
-    $('year-filter').addEventListener('change', event => { activeYear = event.target.value; render(); });
   }
+
   function buildManager() {
     const wrapper = $('paper-checkboxes');
     papers.forEach(paper => {
-      const route = routeOf(paper); const label = document.createElement('label'); label.className = 'paper-check';
-      label.innerHTML = `<input type="checkbox" value="${paper.id}" ${visible.has(paper.id) ? 'checked' : ''}><i style="--route:${route.color}"></i><span>${paper.year} · ${paper.shortTitle}</span>`;
+      const route = routeOf(paper);
+      const label = document.createElement('label');
+      label.className = 'paper-check';
+      label.innerHTML = `<input type="checkbox" value="${paper.id}" ${visible.has(paper.id) ? 'checked' : ''}><i style="--route:${route.color}"></i><span title="${paper.title}">${paper.year} · ${paper.shortTitle}</span>`;
       wrapper.append(label);
     });
+
     wrapper.addEventListener('change', event => {
       if (event.target.type !== 'checkbox') return;
-      event.target.checked ? visible.add(event.target.value) : visible.delete(event.target.value); save(); render();
+      if (event.target.checked) visible.add(event.target.value);
+      else visible.delete(event.target.value);
+      saveVisibility();
+      render();
     });
-    $('show-all').addEventListener('click', () => { papers.forEach(paper => visible.add(paper.id)); wrapper.querySelectorAll('input').forEach(input => { input.checked = true; }); save(); render(); });
-    $('manage-toggle').addEventListener('click', () => { const panel = $('paper-manager'); const open = panel.hidden; panel.hidden = !open; $('manage-toggle').setAttribute('aria-expanded', String(open)); });
+
+    $('show-all').addEventListener('click', () => {
+      papers.forEach(p => visible.add(p.id));
+      wrapper.querySelectorAll('input').forEach(input => { input.checked = true; });
+      saveVisibility();
+      render();
+    });
+
+    $('hide-all').addEventListener('click', () => {
+      visible.clear();
+      wrapper.querySelectorAll('input').forEach(input => { input.checked = false; });
+      saveVisibility();
+      render();
+    });
+
+    $('manage-toggle').addEventListener('click', () => {
+      const panel = $('paper-manager');
+      const open = panel.hidden;
+      panel.hidden = !open;
+      $('manage-toggle').setAttribute('aria-expanded', String(open));
+    });
   }
+
   function matches(paper) {
     const query = search.value.trim().toLocaleLowerCase();
-    return visible.has(paper.id) && (activeRoute === 'all' || paper.category === activeRoute) && (activeYear === 'all' || String(paper.year) === activeYear) && (!query || `${paper.title} ${paper.shortTitle} ${paper.venue} ${paper.context} ${paper.coreIdea} ${paper.contributions.join(' ')}`.toLocaleLowerCase().includes(query));
+    if (!visible.has(paper.id)) return false;
+    if (activeRoute !== 'all' && paper.category !== activeRoute) return false;
+    if (activeYear !== 'all' && String(paper.year) !== activeYear) return false;
+    if (!query) return true;
+    const haystack = [
+      paper.title,
+      paper.shortTitle,
+      paper.venue,
+      paper.shortVenue || '',
+      paper.affiliation || '',
+      paper.affiliationFull || '',
+      paper.authors || '',
+      paper.context || '',
+      paper.coreIdea || '',
+      ...(paper.contributions || [])
+    ].join(' ').toLocaleLowerCase();
+    return haystack.includes(query);
   }
+
   function openPaper(paper) {
     const route = routeOf(paper);
-    $('dialog-category').textContent = route.label; $('dialog-category').style.setProperty('--route', route.color); $('dialog-category').style.setProperty('--route-tint', route.tint);
-    $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`; $('dialog-title').textContent = paper.title; $('dialog-authors').textContent = paper.authors;
-    $('dialog-context').textContent = paper.context || paper.problem; $('dialog-core').textContent = paper.coreIdea || paper.problem;
-    $('dialog-contributions').replaceChildren(...paper.contributions.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
-    $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`; $('paper-dialog').showModal();
+    const cat = $('dialog-category');
+    cat.textContent = route.label;
+    cat.style.setProperty('--route', route.color);
+    cat.style.setProperty('--route-ink', route.ink);
+    cat.style.setProperty('--route-tint', route.tint);
+
+    $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`;
+    $('dialog-title').textContent = paper.title;
+    $('dialog-authors').textContent = paper.authors || '';
+    $('dialog-affiliation').textContent = paper.affiliationFull || paper.affiliation || '';
+    $('dialog-context').textContent = paper.context || paper.problem || '';
+    $('dialog-core').textContent = paper.coreIdea || paper.problem || '';
+    $('dialog-contributions').replaceChildren(
+      ...(paper.contributions || []).map(text => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      })
+    );
+    $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`;
+    $('paper-dialog').showModal();
   }
-  function cardFor(paper, side, tier) {
-    const route = routeOf(paper); const card = document.createElement('button');
-    card.type = 'button'; card.className = `timeline-card ${side} ${tier}`; card.dataset.year = paper.year; card.style.setProperty('--route', route.color); card.style.setProperty('--route-tint', route.tint); card.setAttribute('aria-label', `查看 ${paper.title}`);
-    card.innerHTML = `<span class="paper-venue">${paper.venue}</span><span class="paper-name">${paper.shortTitle}</span>`;
-    card.addEventListener('click', () => openPaper(paper)); return card;
+
+  function createLegendElement(className = 'timeline-legend') {
+    const box = document.createElement('div');
+    box.className = className;
+    Object.entries(routes).forEach(([id, route]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `legend-btn${activeRoute !== 'all' && activeRoute !== id ? ' is-dim' : ''}`;
+      btn.dataset.route = id;
+      btn.title = activeRoute === id ? '点击显示全部路线' : `点击筛选：${route.label}`;
+      btn.innerHTML = `<span class="legend-mark" style="--route:${route.color}"><span class="legend-line"></span><span class="legend-dot"></span></span><span>${route.label}</span>`;
+      btn.addEventListener('click', () => setRouteFilter(id));
+      box.append(btn);
+    });
+    return box;
   }
+
+  function rectsOverlap(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
+
+  function measurePapers(list) {
+    const probe = document.createElement('div');
+    probe.className = 'measure-probe';
+    document.body.append(probe);
+
+    const measured = list.map(paper => {
+      const boxEl = document.createElement('span');
+      boxEl.className = 'node-box';
+      boxEl.textContent = paper.shortTitle;
+
+      const affilEl = document.createElement('span');
+      affilEl.className = 'node-affil';
+      affilEl.textContent = paper.affiliation || '';
+
+      const venueEl = document.createElement('span');
+      venueEl.className = 'node-venue';
+      venueEl.style.position = 'static';
+      venueEl.textContent = venueLabel(paper);
+
+      probe.replaceChildren(boxEl, affilEl, venueEl);
+      const boxRect = boxEl.getBoundingClientRect();
+      const affilRect = paper.affiliation ? affilEl.getBoundingClientRect() : { width: 0, height: 0 };
+      const venueRect = venueEl.getBoundingClientRect();
+
+      const cardGap = paper.affiliation ? 5 : 0;
+      const boxW = Math.ceil(boxRect.width);
+      const boxH = Math.ceil(boxRect.height);
+      const affilW = Math.ceil(affilRect.width);
+      const affilH = Math.ceil(affilRect.height);
+      const venueW = Math.ceil(venueRect.width);
+      const venueH = Math.ceil(venueRect.height);
+
+      return {
+        paper,
+        boxW,
+        boxH,
+        affilW,
+        affilH,
+        venueW,
+        venueH,
+        cardW: Math.max(boxW, affilW),
+        cardH: boxH + (affilH ? affilH + cardGap : 0)
+      };
+    });
+
+    const legendProbe = createLegendElement('timeline-legend');
+    legendProbe.style.position = 'static';
+    probe.replaceChildren(legendProbe);
+    const legendRect = legendProbe.getBoundingClientRect();
+    const legendSize = { width: Math.ceil(legendRect.width), height: Math.ceil(legendRect.height) };
+
+    probe.remove();
+    return { measured, legendSize };
+  }
+
+  function layoutTimeline(shown) {
+    const { measured, legendSize } = measurePapers(shown);
+
+    const DOT_R = 5.5;
+    const BOX_DOT_GAP = 10; // Center of dot to box edge -> ~4.5px visible white gap
+    const STEM_NEAR = 50;
+    const maxCardH = Math.max(54, ...measured.map(m => m.cardH));
+    // Guarantee tier-1 venue tag stays well clear of tier-0 affiliation box.
+    const TIER_DELTA = Math.ceil(maxCardH) + 46;
+    const MIN_STEP = 68;
+    const CARD_PAD_X = 10;
+    const CARD_PAD_Y = 6;
+    const VENUE_OFFSET_X = 9;
+
+    const obstacles = [];
+    const nodes = [];
+    const sideCount = { above: 0, below: 0 };
+
+    function nodeRectsAt(m, x, side, tier) {
+      const stemLen = STEM_NEAR + tier * TIER_DELTA;
+      const dotY = side === 'above' ? -stemLen : stemLen;
+      const cardTop = side === 'above'
+        ? dotY - BOX_DOT_GAP - m.cardH
+        : dotY + BOX_DOT_GAP;
+      const cardBottom = cardTop + m.cardH;
+
+      // Venue sits alongside the stem, right next to the dot.
+      const venueTop = side === 'above'
+        ? dotY + DOT_R + 4
+        : dotY - DOT_R - 4 - m.venueH;
+      const venueBottom = venueTop + m.venueH;
+
+      const cardRect = {
+        left: x - m.cardW / 2 - CARD_PAD_X,
+        right: x + m.cardW / 2 + CARD_PAD_X,
+        top: cardTop - CARD_PAD_Y,
+        bottom: cardBottom + CARD_PAD_Y
+      };
+      const stemRect = {
+        left: x - 10,
+        right: x + 10,
+        top: Math.min(0, dotY) - 4,
+        bottom: Math.max(0, dotY) + 4
+      };
+      const venueRect = {
+        left: x + VENUE_OFFSET_X - 4,
+        right: x + VENUE_OFFSET_X + m.venueW + 8,
+        top: venueTop - 3,
+        bottom: venueBottom + 3
+      };
+      return { dotY, cardTop, cardBottom, venueTop, venueBottom, cardRect, stemRect, venueRect };
+    }
+
+    measured.forEach((m, index) => {
+      const side = index % 2 === 0 ? 'above' : 'below';
+      const tier = sideCount[side] % 2;
+      sideCount[side] += 1;
+
+      let x = index === 0
+        ? Math.max(46, Math.ceil(m.cardW / 2) + 24)
+        : nodes[index - 1].x + MIN_STEP;
+
+      let geom = nodeRectsAt(m, x, side, tier);
+      let guard = 0;
+      while (guard < 600) {
+        let maxShift = 0;
+        for (const obs of obstacles) {
+          for (const rect of [geom.cardRect, geom.stemRect, geom.venueRect]) {
+            if (rectsOverlap(rect, obs)) {
+              const push = Math.ceil(obs.right - rect.left) + 2;
+              if (push > maxShift) maxShift = push;
+            }
+          }
+        }
+        if (maxShift === 0) break;
+        x += maxShift;
+        geom = nodeRectsAt(m, x, side, tier);
+        guard += 1;
+      }
+
+      obstacles.push(geom.cardRect, geom.stemRect, geom.venueRect);
+      nodes.push({
+        ...m,
+        side,
+        tier,
+        x,
+        ...geom
+      });
+    });
+
+    const containerW = Math.max(760, $('timeline-scroll').clientWidth || 1260);
+    const rawRight = Math.max(
+      ...nodes.map(n => n.x + Math.max(n.cardW / 2 + 12, VENUE_OFFSET_X + n.venueW + 14))
+    ) + 52;
+
+    let canvasW = rawRight;
+    if (nodes.length >= 4 && rawRight < containerW - 4) {
+      const firstX = nodes[0].x;
+      const availableSpan = containerW - 12 - firstX;
+      const rawSpan = Math.max(1, rawRight - firstX);
+      const scale = Math.min(1.52, availableSpan / rawSpan);
+      if (scale > 1.01) {
+        nodes.forEach(n => {
+          n.x = Math.round(firstX + (n.x - firstX) * scale);
+        });
+        canvasW = Math.max(
+          ...nodes.map(n => n.x + Math.max(n.cardW / 2 + 12, VENUE_OFFSET_X + n.venueW + 14))
+        ) + 52;
+      }
+    }
+
+    canvasW = Math.max(canvasW, legendSize.width + 120);
+
+    let topExtent = Math.max(178, ...nodes.filter(n => n.side === 'above').map(n => Math.ceil(-n.cardTop) + 26));
+    let bottomExtent = Math.max(
+      178,
+      legendSize.height + 28,
+      ...nodes.filter(n => n.side === 'below').map(n => Math.ceil(n.cardBottom) + 26)
+    );
+
+    // Guarantee bottom-right legend never overlaps any below-axis node, stem, or venue label.
+    const legendLeft = canvasW - legendSize.width - 14;
+    const legendRight = canvasW - 14;
+    const legendTop = bottomExtent - legendSize.height - 12;
+    const legendBottom = bottomExtent - 12;
+
+    let maxConflictBottom = 0;
+    nodes.forEach(n => {
+      if (n.side !== 'below') return;
+      const cLeft = n.x - n.cardW / 2 - 8;
+      const cRight = n.x + n.cardW / 2 + 8;
+      const vLeft = n.x + VENUE_OFFSET_X - 4;
+      const vRight = n.x + VENUE_OFFSET_X + n.venueW + 6;
+      const overlapsCard = cRight > legendLeft && cLeft < legendRight && n.cardBottom + 6 > legendTop && n.cardTop - 6 < legendBottom;
+      const overlapsVenue = vRight > legendLeft && vLeft < legendRight && n.venueBottom + 4 > legendTop && n.venueTop - 4 < legendBottom;
+      if (overlapsCard) maxConflictBottom = Math.max(maxConflictBottom, Math.ceil(n.cardBottom));
+      if (overlapsVenue) maxConflictBottom = Math.max(maxConflictBottom, Math.ceil(n.venueBottom));
+    });
+    if (maxConflictBottom > 0) {
+      bottomExtent = Math.max(bottomExtent, maxConflictBottom + legendSize.height + 28);
+    }
+
+    return {
+      nodes,
+      canvasW: Math.ceil(canvasW),
+      axisY: topExtent,
+      canvasH: topExtent + bottomExtent,
+      dotR: DOT_R,
+      venueOffsetX: VENUE_OFFSET_X
+    };
+  }
+
+  function renderDesktop(shown) {
+    const stage = $('timeline-stage');
+    stage.replaceChildren();
+    if (!shown.length) return;
+
+    const layout = layoutTimeline(shown);
+    stage.style.width = `${layout.canvasW}px`;
+    stage.style.height = `${layout.canvasH}px`;
+
+    const svg = svgEl('svg', {
+      class: 'timeline-svg',
+      width: layout.canvasW,
+      height: layout.canvasH,
+      viewBox: `0 0 ${layout.canvasW} ${layout.canvasH}`,
+      role: 'presentation'
+    });
+
+    // Solid black horizontal axis with crisp right arrowhead.
+    const axisEnd = layout.canvasW - 16;
+    svg.append(
+      svgEl('line', {
+        x1: 6,
+        y1: layout.axisY,
+        x2: axisEnd,
+        y2: layout.axisY,
+        stroke: '#111111',
+        'stroke-width': 3.5
+      }),
+      svgEl('polygon', {
+        points: `${axisEnd - 1},${layout.axisY - 6.5} ${layout.canvasW - 3},${layout.axisY} ${axisEnd - 1},${layout.axisY + 6.5}`,
+        fill: '#111111'
+      })
+    );
+
+    const stemMap = new Map();
+    layout.nodes.forEach(node => {
+      const route = routeOf(node.paper);
+      const absDotY = layout.axisY + node.dotY;
+
+      const group = svgEl('g', { class: 'stem-group', 'data-id': node.paper.id });
+      group.append(
+        svgEl('line', {
+          x1: node.x,
+          y1: layout.axisY,
+          x2: node.x,
+          y2: absDotY,
+          stroke: route.color,
+          'stroke-width': 3
+        }),
+        svgEl('circle', {
+          cx: node.x,
+          cy: absDotY,
+          r: layout.dotR,
+          fill: route.color
+        })
+      );
+      stemMap.set(node.paper.id, group);
+      svg.append(group);
+    });
+
+    stage.append(svg);
+
+    layout.nodes.forEach(node => {
+      const paper = node.paper;
+      const route = routeOf(paper);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `timeline-node is-${node.side}`;
+      btn.dataset.id = paper.id;
+      btn.style.left = `${node.x}px`;
+      btn.style.top = `${layout.axisY + node.cardTop}px`;
+      btn.style.setProperty('--route', route.color);
+      btn.style.setProperty('--route-tint', route.tint);
+      btn.title = `${paper.title} (${paper.venue})`;
+      btn.setAttribute('aria-label', `查看 ${paper.title}`);
+
+      const box = document.createElement('span');
+      box.className = 'node-box';
+      box.textContent = paper.shortTitle;
+
+      const affil = paper.affiliation ? document.createElement('span') : null;
+      if (affil) {
+        affil.className = 'node-affil';
+        affil.textContent = paper.affiliation;
+      }
+
+      if (node.side === 'above') {
+        if (affil) btn.append(affil);
+        btn.append(box);
+      } else {
+        btn.append(box);
+        if (affil) btn.append(affil);
+      }
+
+      const stemGroup = stemMap.get(paper.id);
+      const setHover = active => stemGroup?.classList.toggle('is-hovered', active);
+      btn.addEventListener('mouseenter', () => setHover(true));
+      btn.addEventListener('mouseleave', () => setHover(false));
+      btn.addEventListener('focus', () => setHover(true));
+      btn.addEventListener('blur', () => setHover(false));
+      btn.addEventListener('click', () => openPaper(paper));
+
+      const venue = document.createElement('span');
+      venue.className = 'node-venue';
+      venue.style.left = `${node.x + layout.venueOffsetX}px`;
+      venue.style.top = `${layout.axisY + node.venueTop}px`;
+      venue.style.color = venueColor(paper);
+      venue.textContent = venueLabel(paper);
+
+      stage.append(btn, venue);
+    });
+
+    stage.append(createLegendElement('timeline-legend'));
+  }
+
+  function renderMobile(shown) {
+    const mobile = $('timeline-mobile');
+    mobile.replaceChildren();
+    if (!shown.length) return;
+
+    mobile.append(createLegendElement('mobile-legend'));
+    const track = document.createElement('div');
+    track.className = 'mobile-track';
+    shown.forEach(paper => {
+      const route = routeOf(paper);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'mobile-node';
+      card.style.setProperty('--route', route.color);
+      card.style.setProperty('--route-tint', route.tint);
+      card.innerHTML = `
+        <span class="mobile-node-head">
+          <span class="mobile-node-box">${paper.shortTitle}</span>
+          <span class="mobile-node-venue" style="color:${venueColor(paper)}">${venueLabel(paper)}</span>
+        </span>
+        <span class="mobile-node-affil">${paper.affiliation || paper.venue}</span>
+      `;
+      card.addEventListener('click', () => openPaper(paper));
+      track.append(card);
+    });
+    mobile.append(track);
+  }
+
   function render() {
-    const shown = papers.filter(matches); const timeline = $('timeline'); timeline.replaceChildren(); timeline.hidden = shown.length === 0; $('empty-state').hidden = shown.length > 0;
-    $('result-label').textContent = `${shown.length} / ${papers.length} PAPERS`; $('visible-count').textContent = `${visible.size}/${papers.length}`;
-    years.forEach(year => {
-      const yearPapers = shown.filter(paper => paper.year === year);
-      const top = document.createElement('div'); top.className = 'timeline-lane timeline-top'; top.style.gridColumn = String(years.indexOf(year) + 1); top.style.gridRow = '1';
-      const axis = document.createElement('div'); axis.className = `timeline-axis${year === years[years.length - 1] ? ' is-last' : ''}`; axis.dataset.year = year; axis.style.gridColumn = String(years.indexOf(year) + 1); axis.style.gridRow = '2'; axis.innerHTML = `<span>${year}</span>`;
-      const bottom = document.createElement('div'); bottom.className = 'timeline-lane timeline-bottom'; bottom.style.gridColumn = String(years.indexOf(year) + 1); bottom.style.gridRow = '3';
-      yearPapers.forEach((paper, index) => {
-        const globalIndex = shown.indexOf(paper);
-        const side = yearPapers.length === 1 ? (years.indexOf(year) % 2 ? 'below' : 'above') : (index % 2 ? 'below' : 'above');
-        const tier = globalIndex % 2 ? 'near' : 'far';
-        (side === 'above' ? top : bottom).append(cardFor(paper, side, tier));
-      });
-      timeline.append(top, axis, bottom);
-    });
-    requestAnimationFrame(() => {
-      const placed = new Map();
-      timeline.querySelectorAll('.timeline-card').forEach(card => {
-        const axis = timeline.querySelector(`.timeline-axis[data-year="${card.dataset.year}"]`);
-        if (!axis) return;
-        const axisRect = axis.getBoundingClientRect();
-        const cardRect = card.getBoundingClientRect();
-        const left = Math.round(cardRect.left + cardRect.width / 2 - axisRect.left);
-        const key = `${card.dataset.year}:${left}`;
-        if (placed.has(key)) return;
-        placed.set(key, true);
-        const dot = document.createElement('i'); dot.className = 'axis-dot'; dot.style.setProperty('--route', card.style.getPropertyValue('--route')); dot.style.left = `${left - 7}px`; axis.append(dot);
-      });
-    });
-    $('legend').replaceChildren(...Object.values(routes).map(route => { const item = document.createElement('span'); item.className = 'legend-item'; item.innerHTML = `<i style="--route:${route.color}"></i>${route.label}`; return item; }));
+    const shown = papers.filter(matches);
+    $('result-label').textContent = `${shown.length} / ${papers.length} PAPERS`;
+    $('visible-count').textContent = `${visible.size}/${papers.length}`;
+    $('empty-state').hidden = shown.length > 0;
+    $('timeline-scroll').hidden = shown.length === 0;
+    $('timeline-mobile').hidden = shown.length === 0;
+
+    renderDesktop(shown);
+    renderMobile(shown);
   }
-  $('reset-filters').addEventListener('click', () => { activeRoute = 'all'; activeYear = 'all'; search.value = ''; $('year-filter').value = 'all'; $('category-filters').querySelectorAll('.filter-chip').forEach((button, index) => button.classList.toggle('active', index === 0)); render(); });
-  $('dialog-close').addEventListener('click', () => $('paper-dialog').close()); $('paper-dialog').addEventListener('click', event => { if (event.target === $('paper-dialog')) $('paper-dialog').close(); });
-  search.addEventListener('input', render); document.addEventListener('keydown', event => { if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) { event.preventDefault(); search.focus(); } });
-  buildFilters(); buildManager(); render();
+
+  $('reset-filters').addEventListener('click', () => {
+    activeRoute = 'all';
+    activeYear = 'all';
+    search.value = '';
+    $('year-filter').value = 'all';
+    syncRouteChips();
+    render();
+  });
+
+  $('dialog-close').addEventListener('click', () => $('paper-dialog').close());
+  $('paper-dialog').addEventListener('click', event => {
+    if (event.target === $('paper-dialog')) $('paper-dialog').close();
+  });
+
+  search.addEventListener('input', render);
+  document.addEventListener('keydown', event => {
+    if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      event.preventDefault();
+      search.focus();
+    }
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 120);
+  });
+
+  initHeaderMeta();
+  buildFilters();
+  buildManager();
+  render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(render);
+  }
 })();
