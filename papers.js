@@ -1,7 +1,12 @@
 /* Paper metadata and summaries. Add new main papers here. */
 window.PAPERS = [
   {
-    id: 'nerf', title: 'NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis', shortTitle: 'NeRF', year: 2020, venue: 'ECCV 2020', category: 'representation', authors: 'Ben Mildenhall, Pratul P. Srinivasan, Matthew Tancik, Jonathan T. Barron, Ravi Ramamoorthi, Ren Ng', file: 'NeRF-ECCV2020.pdf',
+    id: '3dgs', title: '3D Gaussian Splatting for Real-Time Radiance Field Rendering', shortTitle: '3D Gaussian Splatting', year: 2023, venue: 'ACM TOG 2023', category: 'foundation', authors: 'Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, George Drettakis', file: '3DGS-TOG2023.pdf',
+    problem: '当时的辐射场方法要么训练和渲染成本较高，要么为了速度牺牲画质，难以在 1080p 分辨率下实现高质量实时新视角渲染。',
+    contributions: ['以各向异性三维高斯表示辐射场，并从相机标定产生的稀疏点云初始化。', '联合优化高斯的位置、不透明度、协方差和球谐系数，并交替进行自适应密度控制。', '提出考虑可见性的分块式 GPU splatting 与快速反向传播，实现高质量实时渲染。']
+  },
+  {
+    id: 'nerf', title: 'NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis', shortTitle: 'NeRF', year: 2020, venue: 'ECCV 2020', category: 'foundation', authors: 'Ben Mildenhall, Pratul P. Srinivasan, Matthew Tancik, Jonathan T. Barron, Ravi Ramamoorthi, Ren Ng', file: 'NeRF-ECCV2020.pdf',
     problem: '如何从稀疏、已知相机位姿的图像中恢复连续的场景表示，并合成未观测视角的高质量图像？',
     contributions: ['用连续的五维函数表示空间位置、观察方向对应的体密度与视角相关颜色。', '沿相机光线采样并进行可微体渲染，以输入图像的重建误差端到端优化场景。', '通过位置编码和分层采样提升高频细节表达与训练效率，展示复杂场景的新视角合成效果。']
   },
@@ -21,7 +26,7 @@ window.PAPERS = [
     contributions: ['提出基于三维高斯溅射的高光谱新视角合成框架，在学习的潜空间中进行光谱视图合成。', '采用像素自适应密度函数与高斯剪枝，改善训练稳定性和效率。', '建立高光谱新视角合成基准并比较多种方法，在真实和模拟场景上验证效果。']
   },
   {
-    id: 'multimodal-studio', title: 'MultimodalStudio: A Heterogeneous Sensor Dataset and Framework for Neural Rendering across Multiple Imaging Modalities', shortTitle: 'MultimodalStudio', year: 2025, venue: 'CVPR 2025', category: 'dataset', authors: 'Federico Lincetto, Gianluca Agresti, Mattia Rossi, Pietro Zanuttigh', file: 'MultimodalStudio-CVPR2025.pdf',
+    id: 'multimodal-studio', title: 'MultimodalStudio: A Heterogeneous Sensor Dataset and Framework for Neural Rendering across Multiple Imaging Modalities', shortTitle: 'MultimodalStudio', year: 2025, venue: 'CVPR 2025', category: 'data', authors: 'Federico Lincetto, Gianluca Agresti, Mattia Rossi, Pietro Zanuttigh', file: 'MultimodalStudio-CVPR2025.pdf',
     problem: '神经渲染多数依赖 RGB 数据，不同成像模态之间的信息迁移研究受限于多模态、多视角数据不足，以及传感器内参与数据形态不一致。',
     contributions: ['发布包含 32 个场景、RGB、单色、近红外、偏振和多光谱五种模态的多视角数据集 MMS-DATA。', '提出模块化多模态 NeRF 框架 MMS-FW，支持不同通道数和不同相机参数的传感器数据。', '实验展示跨模态信息迁移可改善新视角渲染质量。']
   },
@@ -41,7 +46,7 @@ window.PAPERS = [
     contributions: ['提出材料感知的显式三维表示，在统一框架中进行光谱重建与光谱解混。', '从 RGB 图像拟合高斯场景骨架，再从光线与高斯的交互中解码共享端元字典上的材料丰度。', '支持跨视角的材料查询、光谱查询和丰度可视化，并构建合成基准评测材料识别。']
   },
   {
-    id: 'hod', title: 'HOD: The Hyperspectral Object Dataset', shortTitle: 'HOD', year: 2026, venue: 'arXiv 2026', category: 'dataset', authors: 'Enis Baty, Christopher Thirgood, Simon Hadfield', file: 'HOD-Arxiv2612.pdf',
+    id: 'hod', title: 'HOD: The Hyperspectral Object Dataset', shortTitle: 'HOD', year: 2026, venue: 'arXiv 2026', category: 'data', authors: 'Enis Baty, Christopher Thirgood, Simon Hadfield', file: 'HOD-Arxiv2612.pdf',
     problem: '高光谱图像提供材料光谱信息，RGB 提供高空间细节，但缺少跨视角、准确标定且同时配对高分辨率 RGB 的高光谱数据集。',
     contributions: ['提出 HOD 数据集，包含 54 个日常物体场景和 4,428 个视点。', '每个视点配对 141 波段高光谱快照与 33MP 无损 RAW RGB，并提供跨模态和跨视点标定位姿。', '基准测试高光谱与 RGB 新视角合成、联合重建和 RGB 到高光谱预测，分析两种模态的互补性。']
   },
