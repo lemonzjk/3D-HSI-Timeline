@@ -10,15 +10,16 @@
   const lastYear = Math.max(...papers.map(p => p.year));
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, index) => firstYear + index);
   const knownIds = new Set(papers.map(p => p.id));
+  const storedRaw = localStorage.getItem('timeline-visible');
   let stored = [];
-  try { stored = JSON.parse(localStorage.getItem('timeline-visible') || '[]'); } catch { stored = []; }
+  try { const parsed = JSON.parse(storedRaw || '[]'); stored = Array.isArray(parsed) ? parsed : []; } catch { stored = []; }
   const visible = new Set(stored.filter(id => knownIds.has(id)));
-  if (!visible.size) papers.forEach(p => visible.add(p.id));
+  if (storedRaw === null) papers.forEach(p => visible.add(p.id));
   let previousIds = [];
   try { previousIds = JSON.parse(localStorage.getItem('timeline-known') || '[]'); } catch { previousIds = []; }
   if (previousIds.length) {
     papers.forEach(paper => { if (!previousIds.includes(paper.id)) visible.add(paper.id); });
-  } else if (localStorage.getItem('timeline-visible') !== null && !stored.includes('3dgs')) {
+  } else if (storedRaw !== null && !stored.includes('3dgs')) {
     // Migration from the first version, which stored visibility but not the known paper IDs.
     visible.add('3dgs');
   }
