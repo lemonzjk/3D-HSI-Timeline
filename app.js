@@ -69,9 +69,9 @@
     $('dialog-contributions').replaceChildren(...paper.contributions.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
     $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`; $('paper-dialog').showModal();
   }
-  function cardFor(paper, side) {
+  function cardFor(paper, side, tier) {
     const route = routeOf(paper); const card = document.createElement('button');
-    card.type = 'button'; card.className = `timeline-card ${side}`; card.style.setProperty('--route', route.color); card.style.setProperty('--route-tint', route.tint); card.setAttribute('aria-label', `查看 ${paper.title}`);
+    card.type = 'button'; card.className = `timeline-card ${side} ${tier}`; card.style.setProperty('--route', route.color); card.style.setProperty('--route-tint', route.tint); card.setAttribute('aria-label', `查看 ${paper.title}`);
     card.innerHTML = `<span class="paper-venue">${paper.venue}</span><span class="paper-name">${paper.shortTitle}</span>`;
     card.addEventListener('click', () => openPaper(paper)); return card;
   }
@@ -83,7 +83,12 @@
       const top = document.createElement('div'); top.className = 'timeline-lane timeline-top'; top.style.gridColumn = String(years.indexOf(year) + 1); top.style.gridRow = '1';
       const axis = document.createElement('div'); axis.className = `timeline-axis${year === years[years.length - 1] ? ' is-last' : ''}`; axis.style.gridColumn = String(years.indexOf(year) + 1); axis.style.gridRow = '2'; axis.innerHTML = `<span>${year}</span>`;
       const bottom = document.createElement('div'); bottom.className = 'timeline-lane timeline-bottom'; bottom.style.gridColumn = String(years.indexOf(year) + 1); bottom.style.gridRow = '3';
-      yearPapers.forEach((paper, index) => { const side = yearPapers.length === 1 ? (years.indexOf(year) % 2 ? 'below' : 'above') : (index % 2 ? 'below' : 'above'); (side === 'above' ? top : bottom).append(cardFor(paper, side)); });
+      yearPapers.forEach((paper, index) => {
+        const globalIndex = shown.indexOf(paper);
+        const side = yearPapers.length === 1 ? (years.indexOf(year) % 2 ? 'below' : 'above') : (index % 2 ? 'below' : 'above');
+        const tier = globalIndex % 2 ? 'near' : 'far';
+        (side === 'above' ? top : bottom).append(cardFor(paper, side, tier));
+      });
       timeline.append(top, axis, bottom);
     });
     $('legend').replaceChildren(...Object.values(routes).map(route => { const item = document.createElement('span'); item.className = 'legend-item'; item.innerHTML = `<i style="--route:${route.color}"></i>${route.label}`; return item; }));

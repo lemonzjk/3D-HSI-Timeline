@@ -58,10 +58,10 @@ main { max-width: 1380px; margin: auto; padding: 0 42px; }
 .timeline-caption { display: flex; justify-content: space-between; padding: 0 2px 8px; color: #989a92; font: 9px var(--mono); letter-spacing: .04em; }
 .timeline-caption span:last-child { color: #74786f; }
 .timeline-scroll { overflow-x: auto; overflow-y: hidden; padding: 0 0 15px; scrollbar-width: thin; scrollbar-color: #b9bbb3 transparent; }
-.timeline { --col: 250px; display: grid; grid-template-columns: repeat(7, var(--col)); grid-template-rows: auto 40px auto; align-items: stretch; width: calc(var(--col) * 7); min-width: calc(var(--col) * 7); background: #fff; }
+.timeline { --col: 300px; --lane-min: clamp(300px, 31vw, 410px); display: grid; grid-template-columns: repeat(7, var(--col)); grid-template-rows: minmax(var(--lane-min), auto) 40px minmax(var(--lane-min), auto); align-items: stretch; width: calc(var(--col) * 7); min-width: calc(var(--col) * 7); background: #fff; }
 .timeline-lane { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding-right: 13px; padding-left: 13px; }
-.timeline-top { justify-content: flex-end; padding-bottom: 49px; }
-.timeline-bottom { justify-content: flex-start; padding-top: 49px; }
+.timeline-top { align-items: flex-end; justify-content: flex-end; padding-bottom: 49px; }
+.timeline-bottom { align-items: flex-start; justify-content: flex-start; padding-top: 49px; }
 .timeline-axis { position: relative; z-index: 1; display: flex; align-items: center; padding-left: 9px; }
 .timeline-axis::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: calc(50% - 1.5px); height: 3px; background: #252723; }
 .timeline-axis.is-last::after { content: ""; position: absolute; right: -1px; top: calc(50% - 7px); border-left: 12px solid #252723; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
@@ -70,12 +70,15 @@ main { max-width: 1380px; margin: auto; padding: 0 42px; }
 .timeline-card:only-child { flex-basis: 100%; }
 .timeline-card.above { margin-bottom: 0; }
 .timeline-card.below { margin-top: 0; }
-.timeline-card.above::before, .timeline-card.below::before { content: ""; position: absolute; left: calc(50% - 2px); width: 4px; height: 69px; background: var(--route); }
+.timeline-card.above::before, .timeline-card.below::before { content: ""; position: absolute; left: calc(50% - 2px); width: 4px; height: var(--connector, 69px); background: var(--route); }
 .timeline-card.above::before { top: 100%; }
 .timeline-card.below::before { bottom: 100%; }
 .timeline-card.above::after, .timeline-card.below::after { content: ""; position: absolute; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--route); box-shadow: 0 0 0 4px #fff; }
-.timeline-card.above::after { top: calc(100% + 62px); }
-.timeline-card.below::after { bottom: calc(100% + 62px); }
+.timeline-card.above::after { top: calc(100% + var(--connector, 69px) - 7px); }
+.timeline-card.below::after { bottom: calc(100% + var(--connector, 69px) - 7px); }
+.timeline-card.far { --connector: 239px; }
+.timeline-card.above.far { margin-bottom: 170px; }
+.timeline-card.below.far { margin-top: 170px; }
 .paper-venue { display: block; margin-bottom: 8px; color: var(--route); font: italic 12px/1.2 Georgia, serif; white-space: nowrap; }
 .paper-name { display: block; position: relative; z-index: 1; padding: 9px 8px 10px; background: var(--route-tint); color: #242622; font: 16px/1.18 Georgia, "Noto Serif SC", serif; box-shadow: 0 0 0 1px #fff8; transition: transform .14s ease, box-shadow .14s ease; }
 .paper-route { display: block; margin-top: 7px; color: #80837b; font: 9px var(--mono); }
@@ -121,7 +124,7 @@ footer code { color: #6a6d64; font-size: 9px; }
   .paper-checkboxes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .manager-heading { flex-wrap: wrap; }
   .manager-heading .text-button { margin-left: auto; }
-  .timeline { --col: 205px; }
+  .timeline { --col: 235px; --lane-min: 270px; }
   .paper-name { font-size: 14px; }
   .paper-venue { font-size: 11px; }
   footer { flex-direction: column; }
