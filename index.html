@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>Hyperspectral 3D Vision · Paper Timeline</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="eyebrow">A READING MAP · 2020—2026</div>
+    <h1>Hyperspectral <em>3D Vision</em></h1>
+    <p class="intro">从神经辐射场到光谱高斯表示，追踪三维高光谱视觉研究的脉络。</p>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="时间轴筛选">
+      <div class="toolbar-top">
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索论文、会议或关键词" aria-label="搜索"></label>
+        <button id="manage-toggle" class="quiet-button" aria-expanded="false" aria-controls="paper-manager">管理显示 <span id="visible-count"></span></button>
+      </div>
+      <div class="filters"><span class="filter-label">类别</span><div id="category-filters" class="filter-options"></div><label class="year-filter">年份<select id="year-filter" aria-label="按年份筛选"><option value="all">全部年份</option></select></label></div>
+      <div id="paper-manager" class="paper-manager" hidden><div class="manager-heading"><strong>时间轴显示</strong><span>取消勾选即可隐藏论文</span><button id="show-all" class="text-button">全选</button></div><div id="paper-checkboxes" class="paper-checkboxes"></div></div>
+    </section>
+
+    <section class="timeline-section" aria-label="论文时间轴">
+      <div class="timeline-heading"><span>EARLIER</span><span id="result-label">10 PAPERS</span><span>LATER</span></div>
+      <div class="timeline-scroll" id="timeline-scroll"><div id="timeline" class="timeline"></div></div>
+      <p id="empty-state" class="empty-state" hidden>没有匹配的论文。试试调整搜索或筛选条件。</p>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <footer><span>本地论文阅读索引</span><span>新增论文可在 <code>papers.js</code> 中维护</span></footer>
+  </main>
+
+  <dialog id="paper-dialog" class="paper-dialog" aria-labelledby="dialog-title">
+    <button id="dialog-close" class="close-button" aria-label="关闭">×</button>
+    <div id="dialog-category" class="dialog-category"></div>
+    <div id="dialog-meta" class="dialog-meta"></div>
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-authors" class="dialog-authors"></p>
+    <section><h3>解决的问题</h3><p id="dialog-problem" class="problem-copy"></p></section>
+    <section><h3>方法与贡献</h3><ul id="dialog-contributions" class="contributions"></ul></section>
+    <a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开论文 PDF <span>↗</span></a>
+  </dialog>
+  <script src="papers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
