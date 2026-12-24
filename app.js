@@ -71,7 +71,7 @@
   }
   function cardFor(paper, side, tier) {
     const route = routeOf(paper); const card = document.createElement('button');
-    card.type = 'button'; card.className = `timeline-card ${side} ${tier}`; card.style.setProperty('--route', route.color); card.style.setProperty('--route-tint', route.tint); card.setAttribute('aria-label', `查看 ${paper.title}`);
+    card.type = 'button'; card.className = `timeline-card ${side} ${tier}`; card.dataset.year = paper.year; card.style.setProperty('--route', route.color); card.style.setProperty('--route-tint', route.tint); card.setAttribute('aria-label', `查看 ${paper.title}`);
     card.innerHTML = `<span class="paper-venue">${paper.venue}</span><span class="paper-name">${paper.shortTitle}</span>`;
     card.addEventListener('click', () => openPaper(paper)); return card;
   }
@@ -81,7 +81,7 @@
     years.forEach(year => {
       const yearPapers = shown.filter(paper => paper.year === year);
       const top = document.createElement('div'); top.className = 'timeline-lane timeline-top'; top.style.gridColumn = String(years.indexOf(year) + 1); top.style.gridRow = '1';
-      const axis = document.createElement('div'); axis.className = `timeline-axis${year === years[years.length - 1] ? ' is-last' : ''}`; axis.style.gridColumn = String(years.indexOf(year) + 1); axis.style.gridRow = '2'; axis.innerHTML = `<span>${year}</span>`;
+      const axis = document.createElement('div'); axis.className = `timeline-axis${year === years[years.length - 1] ? ' is-last' : ''}`; axis.dataset.year = year; axis.style.gridColumn = String(years.indexOf(year) + 1); axis.style.gridRow = '2'; axis.innerHTML = `<span>${year}</span>`;
       const bottom = document.createElement('div'); bottom.className = 'timeline-lane timeline-bottom'; bottom.style.gridColumn = String(years.indexOf(year) + 1); bottom.style.gridRow = '3';
       yearPapers.forEach((paper, index) => {
         const globalIndex = shown.indexOf(paper);
@@ -90,6 +90,20 @@
         (side === 'above' ? top : bottom).append(cardFor(paper, side, tier));
       });
       timeline.append(top, axis, bottom);
+    });
+    requestAnimationFrame(() => {
+      const placed = new Map();
+      timeline.querySelectorAll('.timeline-card').forEach(card => {
+        const axis = timeline.querySelector(`.timeline-axis[data-year="${card.dataset.year}"]`);
+        if (!axis) return;
+        const axisRect = axis.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const left = Math.round(cardRect.left + cardRect.width / 2 - axisRect.left);
+        const key = `${card.dataset.year}:${left}`;
+        if (placed.has(key)) return;
+        placed.set(key, true);
+        const dot = document.createElement('i'); dot.className = 'axis-dot'; dot.style.setProperty('--route', card.style.getPropertyValue('--route')); dot.style.left = `${left - 7}px`; axis.append(dot);
+      });
     });
     $('legend').replaceChildren(...Object.values(routes).map(route => { const item = document.createElement('span'); item.className = 'legend-item'; item.innerHTML = `<i style="--route:${route.color}"></i>${route.label}`; return item; }));
   }
