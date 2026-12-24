@@ -70,6 +70,7 @@ window.PAPERS = [
     year: 2025,
     venue: 'CVPR Workshops 2025 · Spotlight',
     shortVenue: "CVPRW'25",
+    highlight: 'Spotlight',
     affiliation: '佐治亚理工学院',
     affiliationFull: '佐治亚理工学院、佐治亚理工欧洲校区',
     category: 'spectral',

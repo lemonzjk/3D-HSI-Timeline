@@ -22,6 +22,7 @@ python3 -m http.server 8000
    - `year`：发表年份（数字）
    - `venue`：详情弹窗显示的完整会议/期刊信息
    - `shortVenue`：时间轴竖线旁显示的简短斜体标注（如 `CVPR'25`、`arXiv'26`）
+   - `highlight`（可选）：亮点/奖项标注（如 `Spotlight`、`Oral`、`Highlight`、`Best Paper`），会以徽章形式显示在时间轴、移动端卡片及详情弹窗中
    - `affiliation`：时间轴显示的简称机构
    - `affiliationFull`：详情弹窗显示的完整机构名称
    - `category`：研究路线，`foundation`（表示与渲染基础）、`spectral`（高光谱三维重建）、`data`（多模态数据与重建）、`materials`（材料分解与理解）

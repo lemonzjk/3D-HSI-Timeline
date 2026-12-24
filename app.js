@@ -167,6 +167,7 @@
       paper.shortTitle,
       paper.venue,
       paper.shortVenue || '',
+      paper.highlight || '',
       paper.affiliation || '',
       paper.affiliationFull || '',
       paper.authors || '',
@@ -184,6 +185,15 @@
     cat.style.setProperty('--route', route.color);
     cat.style.setProperty('--route-ink', route.ink);
     cat.style.setProperty('--route-tint', route.tint);
+
+    const hl = $('dialog-highlight');
+    if (paper.highlight) {
+      hl.textContent = `★ ${paper.highlight}`;
+      hl.hidden = false;
+    } else {
+      hl.textContent = '';
+      hl.hidden = true;
+    }
 
     $('dialog-meta').textContent = `${paper.year}  /  ${paper.venue}`;
     $('dialog-title').textContent = paper.title;
@@ -222,6 +232,20 @@
     return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   }
 
+  function populateVenueElement(el, paper) {
+    const text = document.createElement('span');
+    text.className = 'venue-text';
+    text.style.color = venueColor(paper);
+    text.textContent = venueLabel(paper);
+    el.append(text);
+    if (paper.highlight) {
+      const badge = document.createElement('span');
+      badge.className = 'venue-badge';
+      badge.textContent = `★ ${paper.highlight}`;
+      el.append(badge);
+    }
+  }
+
   function measurePapers(list) {
     const probe = document.createElement('div');
     probe.className = 'measure-probe';
@@ -239,7 +263,7 @@
       const venueEl = document.createElement('span');
       venueEl.className = 'node-venue';
       venueEl.style.position = 'static';
-      venueEl.textContent = venueLabel(paper);
+      populateVenueElement(venueEl, paper);
 
       probe.replaceChildren(boxEl, affilEl, venueEl);
       const boxRect = boxEl.getBoundingClientRect();
@@ -282,7 +306,7 @@
 
     const DOT_R = 5.5;
     const BOX_DOT_GAP = 10; // Center of dot to box edge -> ~4.5px visible white gap
-    const STEM_NEAR = 50;
+    const STEM_NEAR = 54;
     const maxCardH = Math.max(54, ...measured.map(m => m.cardH));
     // Guarantee tier-1 venue tag stays well clear of tier-0 affiliation box.
     const TIER_DELTA = Math.ceil(maxCardH) + 46;
@@ -296,7 +320,8 @@
     const sideCount = { above: 0, below: 0 };
 
     function nodeRectsAt(m, x, side, tier) {
-      const stemLen = STEM_NEAR + tier * TIER_DELTA;
+      const minStem = Math.max(STEM_NEAR, m.venueH + DOT_R + 14);
+      const stemLen = minStem + tier * TIER_DELTA;
       const dotY = side === 'above' ? -stemLen : stemLen;
       const cardTop = side === 'above'
         ? dotY - BOX_DOT_GAP - m.cardH
@@ -536,8 +561,7 @@
       venue.className = 'node-venue';
       venue.style.left = `${node.x + layout.venueOffsetX}px`;
       venue.style.top = `${layout.axisY + node.venueTop}px`;
-      venue.style.color = venueColor(paper);
-      venue.textContent = venueLabel(paper);
+      populateVenueElement(venue, paper);
 
       stage.append(btn, venue);
     });
@@ -560,10 +584,16 @@
       card.className = 'mobile-node';
       card.style.setProperty('--route', route.color);
       card.style.setProperty('--route-tint', route.tint);
+      const badgeHtml = paper.highlight
+        ? `<span class="venue-badge">★ ${paper.highlight}</span>`
+        : '';
       card.innerHTML = `
         <span class="mobile-node-head">
           <span class="mobile-node-box">${paper.shortTitle}</span>
-          <span class="mobile-node-venue" style="color:${venueColor(paper)}">${venueLabel(paper)}</span>
+          <span class="mobile-node-right">
+            ${badgeHtml}
+            <span class="mobile-node-venue" style="color:${venueColor(paper)}">${venueLabel(paper)}</span>
+          </span>
         </span>
         <span class="mobile-node-affil">${paper.affiliation || paper.venue}</span>
       `;
