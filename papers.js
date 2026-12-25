@@ -24,6 +24,31 @@ window.PAPERS = [
     ]
   },
   {
+    id: 'ref-nerf',
+    title: 'Ref-NeRF: Structured View-Dependent Appearance for Neural Radiance Fields',
+    shortTitle: 'Ref-NeRF',
+    year: 2022,
+    venue: 'CVPR 2022 · Oral',
+    shortVenue: "CVPR'22",
+    highlight: 'Oral',
+    affiliation: '哈佛大学',
+    affiliationFull: '哈佛大学、Google Research',
+    category: 'foundation',
+    authors: 'Dor Verbin, Peter Hedman, Ben Mildenhall, Todd Zickler, Jonathan T. Barron, Pratul P. Srinivasan',
+    file: 'Ref-NeRF-CVPR2022-Oral.pdf',
+    figure: 'assets/figures/ref-nerf.webp',
+    figureCaption: 'Ref-NeRF 与 Mip-NeRF 架构对比：空间 MLP 显式输出漫反射色、镜面着色、粗糙度与法向量，经反射方向与积分方向编码（IDE）后由方向 MLP 解码镜面辐射。',
+    problem: '传统 NeRF 及其扩展（如 mip-NeRF）在高光/反射表面上难以准确插值视角相关外观，容易出现高光闪烁伪影，并倾向用物体内部各向同性发光体“伪造”高光，导致几何表面呈雾状且法向量噪声严重。',
+    context: 'NeRF 和 mip-NeRF 直接以观察方向作为方向 MLP 的输入来建模出射辐射，但在高光表面上真实辐射随视角变化极快，新视角插值容易产生高光模糊或闪烁；同时模型常在物体内部放置各向同性发光体来“伪造”高光，造成半透明雾状表面和粗糙含噪的法向量。',
+    coreIdea: '将 NeRF 方向 MLP 的输入从观察方向重参数化为关于局部表面法向量的反射方向，并结合空间变化的材质属性与法向量正则化来结构化建模视角相关外观。',
+    contributions: [
+      '将视角相关出射辐射重参数化为反射方向的函数（而非直接输入观察方向），使高光外观更平滑、易于跨视角插值与共享。',
+      '提出积分方向编码（IDE），用 von Mises-Fisher 分布下的球谐期望编码反射方向，并显式分离漫反射色与镜面色，适配连续变化的表面粗糙度。',
+      '引入法向量预测与方向正则化（惩罚背向相机的体密度法向），抑制物体内部伪高光，促使体密度紧贴真实表面并显著提升法向量精度。',
+      '基于 mip-NeRF 验证了高反射场景的真实感渲染提升，且分解后的漫反射、镜面着色与粗糙度表示具备可解释性并支持场景材质编辑。'
+    ]
+  },
+  {
     id: '3dgs',
     title: '3D Gaussian Splatting for Real-Time Radiance Field Rendering',
     shortTitle: '3DGS',
