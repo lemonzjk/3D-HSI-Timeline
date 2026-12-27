@@ -27,6 +27,36 @@
 
   let activeRoute = 'all';
   let activeYear = 'all';
+  let viewMode = new URLSearchParams(window.location.search).get('view') === 'table' ? 'table' : 'timeline';
+  let tableSort = { key: 'year', dir: 'asc' };
+  const quickFilters = { code: false, highlight: false, notes: false };
+  let currentPaperId = null;
+  let currentOrderedList = [];
+  let lastLayout = null;
+  let lastShown = [];
+
+  // User-editable personal notes stored locally (empty by default).
+  let notesMap = {};
+  try {
+    const rawNotes = JSON.parse(localStorage.getItem('timeline-notes') || '{}');
+    if (rawNotes && typeof rawNotes === 'object' && !Array.isArray(rawNotes)) {
+      notesMap = rawNotes;
+    }
+  } catch {
+    notesMap = {};
+  }
+
+  function saveNotes() {
+    localStorage.setItem('timeline-notes', JSON.stringify(notesMap));
+  }
+
+  function getNote(paper) {
+    if (!paper) return '';
+    if (Object.prototype.hasOwnProperty.call(notesMap, paper.id)) {
+      return String(notesMap[paper.id] || '');
+    }
+    return String(paper.notes || '');
+  }
 
   const $ = id => document.getElementById(id);
   const search = $('search');
@@ -105,6 +135,32 @@
       activeYear = event.target.value;
       render();
     });
+
+    $('quick-filters').addEventListener('click', event => {
+      const btn = event.target.closest('.quick-chip');
+      if (!btn) return;
+      const key = btn.dataset.quick;
+      quickFilters[key] = !quickFilters[key];
+      btn.classList.toggle('active', quickFilters[key]);
+      btn.setAttribute('aria-pressed', String(quickFilters[key]));
+      render();
+    });
+
+    document.querySelectorAll('.view-switch .view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setViewMode(btn.dataset.view);
+      });
+    });
+  }
+
+  function setViewMode(mode) {
+    viewMode = mode === 'table' ? 'table' : 'timeline';
+    document.querySelectorAll('.view-switch .view-btn').forEach(btn => {
+      const active = btn.dataset.view === viewMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    render();
   }
 
   function buildManager() {
@@ -149,9 +205,13 @@
 
   function matches(paper) {
     const query = search.value.trim().toLocaleLowerCase();
+    const noteText = getNote(paper).trim();
     if (!visible.has(paper.id)) return false;
     if (activeRoute !== 'all' && paper.category !== activeRoute) return false;
     if (activeYear !== 'all' && String(paper.year) !== activeYear) return false;
+    if (quickFilters.code && !(paper.links && paper.links.code)) return false;
+    if (quickFilters.highlight && !paper.highlight) return false;
+    if (quickFilters.notes && !noteText) return false;
     if (!query) return true;
     const haystack = [
       paper.title,
@@ -164,6 +224,7 @@
       paper.authors || '',
       paper.context || '',
       paper.coreIdea || '',
+      noteText,
       ...(paper.contributions || [])
     ].join(' ').toLocaleLowerCase();
     return haystack.includes(query);
@@ -237,7 +298,85 @@
     container.hidden = container.children.length === 0;
   }
 
+  function renderDialogNote(paper, editing = false) {
+    const emptyWrap = $('dialog-note-empty');
+    const section = $('dialog-note-section');
+    const textEl = $('dialog-note-text');
+    const editBtn = $('dialog-note-edit');
+    const editor = $('dialog-note-editor');
+    const input = $('dialog-note-input');
+    const clearBtn = $('dialog-note-clear');
+    const note = getNote(paper).trim();
+
+    if (editing) {
+      emptyWrap.hidden = true;
+      section.hidden = false;
+      textEl.hidden = true;
+      editBtn.hidden = true;
+      editor.hidden = false;
+      input.value = note;
+      clearBtn.hidden = !note;
+      requestAnimationFrame(() => input.focus());
+      return;
+    }
+
+    editor.hidden = true;
+    if (note) {
+      emptyWrap.hidden = true;
+      section.hidden = false;
+      textEl.textContent = note;
+      textEl.hidden = false;
+      editBtn.hidden = false;
+    } else {
+      emptyWrap.hidden = false;
+      section.hidden = true;
+      textEl.textContent = '';
+    }
+  }
+
+  function updateDialogNav() {
+    const list = currentOrderedList.length ? currentOrderedList : papers;
+    const idx = list.findIndex(p => p.id === currentPaperId);
+    const prevBtn = $('dialog-prev');
+    const nextBtn = $('dialog-next');
+    const counter = $('dialog-counter');
+
+    if (idx === -1) {
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+      $('dialog-prev-label').textContent = '上一篇';
+      $('dialog-next-label').textContent = '下一篇';
+      counter.textContent = '';
+      return;
+    }
+
+    counter.textContent = `${idx + 1} / ${list.length}`;
+    if (idx > 0) {
+      prevBtn.disabled = false;
+      $('dialog-prev-label').textContent = list[idx - 1].shortTitle;
+    } else {
+      prevBtn.disabled = true;
+      $('dialog-prev-label').textContent = '已是第一篇';
+    }
+    if (idx < list.length - 1) {
+      nextBtn.disabled = false;
+      $('dialog-next-label').textContent = list[idx + 1].shortTitle;
+    } else {
+      nextBtn.disabled = true;
+      $('dialog-next-label').textContent = '已是最后一篇';
+    }
+  }
+
+  function stepDialogPaper(delta) {
+    const list = currentOrderedList.length ? currentOrderedList : papers;
+    const idx = list.findIndex(p => p.id === currentPaperId);
+    if (idx === -1) return;
+    const target = list[idx + delta];
+    if (target) openPaper(target);
+  }
+
   function openPaper(paper) {
+    currentPaperId = paper.id;
     const route = routeOf(paper);
     const dialog = $('paper-dialog');
     dialog.style.setProperty('--route', route.color);
@@ -296,14 +435,9 @@
         return li;
       })
     );
-    const pdfLink = $('dialog-pdf');
-    if (paper.file) {
-      pdfLink.href = `paper/${encodeURIComponent(paper.file)}`;
-      pdfLink.hidden = false;
-    } else {
-      pdfLink.removeAttribute('href');
-      pdfLink.hidden = true;
-    }
+    renderDialogNote(paper, false);
+    updateDialogNav();
+    dialog.scrollTop = 0;
     if (!dialog.open) dialog.showModal();
   }
 
@@ -562,6 +696,8 @@
     if (!shown.length) return;
 
     const layout = layoutTimeline(shown);
+    lastLayout = layout;
+    lastShown = shown;
     stage.style.width = `${layout.canvasW}px`;
     stage.style.height = `${layout.canvasH}px`;
 
@@ -717,17 +853,312 @@
     $('year-span').textContent = minY === maxY ? String(minY) : `${minY}—${maxY}`;
   }
 
+  function sortForTable(list) {
+    const dir = tableSort.dir === 'desc' ? -1 : 1;
+    const key = tableSort.key;
+    return [...list].sort((a, b) => {
+      if (key === 'year') return (a.year - b.year) * dir || (a._order - b._order);
+      if (key === 'category') return routeOf(a).label.localeCompare(routeOf(b).label, 'zh-CN') * dir || a.year - b.year;
+      if (key === 'venue') return venueLabel(a).localeCompare(venueLabel(b)) * dir || a.year - b.year;
+      if (key === 'affiliation') return String(a.affiliation || '').localeCompare(String(b.affiliation || ''), 'zh-CN') * dir;
+      return String(a.shortTitle || '').localeCompare(String(b.shortTitle || '')) * dir;
+    });
+  }
+
+  function renderTable(shown) {
+    const container = $('comparison-view');
+    container.replaceChildren();
+    if (!shown.length) return [];
+
+    const sorted = sortForTable(shown);
+    const table = document.createElement('table');
+    table.className = 'comparison-table';
+
+    const columns = [
+      { key: 'year', label: '年份' },
+      { key: 'shortTitle', label: '论文' },
+      { key: 'venue', label: '会议' },
+      { key: 'category', label: '研究路线' },
+      { key: 'affiliation', label: '单位' },
+      { key: null, label: '核心思想' },
+      { key: null, label: '链接' }
+    ];
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    columns.forEach(col => {
+      const th = document.createElement('th');
+      if (col.key) {
+        const isSorted = tableSort.key === col.key;
+        th.className = `is-sortable${isSorted ? ' is-sorted' : ''}`;
+        const arrow = isSorted ? (tableSort.dir === 'asc' ? '↑' : '↓') : '↕';
+        th.innerHTML = `${col.label}<span class="sort-indicator" aria-hidden="true">${arrow}</span>`;
+        th.addEventListener('click', () => {
+          if (tableSort.key === col.key) {
+            tableSort.dir = tableSort.dir === 'asc' ? 'desc' : 'asc';
+          } else {
+            tableSort = { key: col.key, dir: 'asc' };
+          }
+          render();
+        });
+      } else {
+        th.textContent = col.label;
+      }
+      headRow.append(th);
+    });
+    thead.append(headRow);
+
+    const tbody = document.createElement('tbody');
+    sorted.forEach(paper => {
+      const route = routeOf(paper);
+      const tr = document.createElement('tr');
+      tr.style.setProperty('--route', route.color);
+      tr.style.setProperty('--route-ink', route.ink);
+      tr.style.setProperty('--route-tint', route.tint);
+
+      const tdYear = document.createElement('td');
+      tdYear.className = 'td-year';
+      tdYear.textContent = String(paper.year);
+
+      const tdPaper = document.createElement('td');
+      const titleTop = document.createElement('div');
+      titleTop.className = 'td-paper-title';
+      const chip = document.createElement('span');
+      chip.className = 'table-paper-chip';
+      chip.textContent = paper.shortTitle;
+      titleTop.append(chip);
+      if (getNote(paper).trim()) {
+        const nb = document.createElement('span');
+        nb.className = 'table-note-badge';
+        nb.textContent = '笔记';
+        titleTop.append(nb);
+      }
+      const fullTitle = document.createElement('span');
+      fullTitle.className = 'table-full-title';
+      fullTitle.textContent = paper.title;
+      tdPaper.append(titleTop, fullTitle);
+
+      const tdVenue = document.createElement('td');
+      tdVenue.className = 'td-venue';
+      const vStack = document.createElement('div');
+      vStack.className = 'table-venue-stack';
+      populateVenueElement(vStack, paper);
+      tdVenue.append(vStack);
+
+      const tdRoute = document.createElement('td');
+      const rPill = document.createElement('span');
+      rPill.className = 'table-route-pill';
+      rPill.textContent = route.label;
+      tdRoute.append(rPill);
+
+      const tdAffil = document.createElement('td');
+      tdAffil.className = 'td-affil';
+      tdAffil.textContent = paper.affiliation || '—';
+
+      const tdIdea = document.createElement('td');
+      tdIdea.className = 'td-idea';
+      tdIdea.textContent = paper.coreIdea || paper.problem || '';
+
+      const tdLinks = document.createElement('td');
+      tdLinks.className = 'td-links';
+      const wrap = document.createElement('div');
+      wrap.className = 'table-links-wrap';
+      const links = paper.links || {};
+      const linkKeys = [
+        ...LINK_ORDER.filter(k => links[k]),
+        ...Object.keys(links).filter(k => !LINK_ORDER.includes(k) && links[k])
+      ];
+      if (linkKeys.length) {
+        linkKeys.forEach(k => {
+          const a = document.createElement('a');
+          a.className = 'table-link';
+          a.href = links[k];
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.textContent = (LINK_META[k] && LINK_META[k].label) || k;
+          a.addEventListener('click', event => event.stopPropagation());
+          wrap.append(a);
+        });
+      } else {
+        wrap.textContent = '—';
+      }
+      tdLinks.append(wrap);
+
+      tr.append(tdYear, tdPaper, tdVenue, tdRoute, tdAffil, tdIdea, tdLinks);
+      tr.addEventListener('click', () => openPaper(paper));
+      tbody.append(tr);
+    });
+
+    table.append(thead, tbody);
+    container.append(table);
+    return sorted;
+  }
+
+  function escapeXml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildExportSvg(shown) {
+    if (!shown.length) return null;
+    const layout = layoutTimeline(shown);
+    const pad = 20;
+    const totalW = layout.canvasW + pad * 2;
+    const totalH = layout.canvasH + pad * 2;
+    const axisY = layout.axisY + pad;
+    const axisEnd = pad + layout.canvasW - 16;
+
+    const parts = [];
+    parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">`);
+    parts.push(`<rect width="${totalW}" height="${totalH}" fill="#ffffff"/>`);
+
+    // Draw stems and dots first so the black axis overlays cleanly.
+    layout.nodes.forEach(node => {
+      const route = routeOf(node.paper);
+      const x = node.x + pad;
+      const dotY = axisY + node.dotY;
+      parts.push(`<line x1="${x}" y1="${axisY}" x2="${x}" y2="${dotY}" stroke="${route.color}" stroke-width="3"/>`);
+      parts.push(`<circle cx="${x}" cy="${dotY}" r="${layout.dotR}" fill="${route.color}"/>`);
+    });
+
+    // Black horizontal axis + arrowhead on top.
+    parts.push(`<line x1="${pad + 6}" y1="${axisY}" x2="${axisEnd}" y2="${axisY}" stroke="#111111" stroke-width="3.5"/>`);
+    parts.push(`<polygon points="${axisEnd - 1},${axisY - 6.5} ${pad + layout.canvasW - 3},${axisY} ${axisEnd - 1},${axisY + 6.5}" fill="#111111"/>`);
+
+    // Paper nodes (box, affiliation, venue, optional highlight badge).
+    layout.nodes.forEach(node => {
+      const p = node.paper;
+      const route = routeOf(p);
+      const x = node.x + pad;
+      const cardTop = axisY + node.cardTop;
+      const cardGap = p.affiliation ? 5 : 0;
+      const boxY = node.side === 'above' ? cardTop + node.affilH + cardGap : cardTop;
+      const boxX = x - node.boxW / 2;
+
+      parts.push(`<rect x="${boxX}" y="${boxY}" width="${node.boxW}" height="${node.boxH}" rx="10" ry="10" fill="${route.tint}" stroke="${route.color}" stroke-opacity="0.28" stroke-width="1"/>`);
+      parts.push(`<text x="${x}" y="${boxY + node.boxH / 2 + 5.5}" text-anchor="middle" font-family="Times New Roman, Georgia, Noto Serif SC, serif" font-size="16" font-weight="500" fill="#161616">${escapeXml(p.shortTitle)}</text>`);
+
+      if (p.affiliation) {
+        const affilY = node.side === 'above'
+          ? cardTop + node.affilH - 2
+          : boxY + node.boxH + cardGap + node.affilH - 2;
+        parts.push(`<text x="${x}" y="${affilY}" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="11.5" fill="#464844">${escapeXml(p.affiliation)}</text>`);
+      }
+
+      const vx = x + layout.venueOffsetX;
+      const vy = axisY + node.venueTop + 12;
+      parts.push(`<text x="${vx}" y="${vy}" font-family="Times New Roman, Georgia, serif" font-size="13" font-style="italic" fill="${venueColor(p)}">${escapeXml(venueLabel(p))}</text>`);
+
+      if (p.highlight) {
+        const badgeText = `★ ${p.highlight}`;
+        const badgeW = Math.max(48, badgeText.length * 7 + 12);
+        const badgeY = vy + 6;
+        parts.push(`<rect x="${vx}" y="${badgeY}" width="${badgeW}" height="17" rx="8.5" ry="8.5" fill="#fff1e6" stroke="#f0bfa0" stroke-width="1"/>`);
+        parts.push(`<text x="${vx + badgeW / 2}" y="${badgeY + 12}" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b54512">${escapeXml(badgeText)}</text>`);
+      }
+    });
+
+    // Bottom-right legend containing only routes present in shown papers.
+    const present = new Set(shown.map(p => p.category));
+    const legendRoutes = Object.entries(routes).filter(([id]) => present.has(id));
+    if (legendRoutes.length) {
+      const lPadX = 16;
+      const lPadY = 11;
+      const rowH = 22;
+      const lW = 168;
+      const lH = lPadY * 2 + legendRoutes.length * rowH - 2;
+      const lx = pad + layout.canvasW - lW - 14;
+      const ly = pad + layout.canvasH - lH - 12;
+      parts.push(`<rect x="${lx}" y="${ly}" width="${lW}" height="${lH}" rx="14" ry="14" fill="#f7f8fa" stroke="#d0d4da" stroke-width="1.2"/>`);
+      legendRoutes.forEach(([, route], idx) => {
+        const ry = ly + lPadY + idx * rowH + 10;
+        parts.push(`<line x1="${lx + lPadX}" y1="${ry}" x2="${lx + lPadX + 26}" y2="${ry}" stroke="${route.color}" stroke-width="3" stroke-linecap="round"/>`);
+        parts.push(`<circle cx="${lx + lPadX + 26}" cy="${ry}" r="4.5" fill="${route.color}"/>`);
+        parts.push(`<text x="${lx + lPadX + 38}" y="${ry + 4}" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="12" fill="#1c1d1a">${escapeXml(route.label)}</text>`);
+      });
+    }
+
+    parts.push('</svg>');
+    return { svg: parts.join(''), width: totalW, height: totalH };
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportSvg() {
+    const result = buildExportSvg(lastShown);
+    if (!result) return;
+    triggerDownload(new Blob([result.svg], { type: 'image/svg+xml;charset=utf-8' }), 'hsi-3d-timeline.svg');
+  }
+
+  function exportPng() {
+    const result = buildExportSvg(lastShown);
+    if (!result) return;
+    const scale = 3;
+    const svgBlob = new Blob([result.svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = result.width * scale;
+      canvas.height = result.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(pngBlob => {
+        if (pngBlob) triggerDownload(pngBlob, 'hsi-3d-timeline.png');
+      }, 'image/png');
+    };
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.src = url;
+  }
+
   function render() {
     const shown = papers.filter(matches);
+    lastShown = shown;
     updateHeaderSummary(shown);
     $('result-label').textContent = `${shown.length} / ${papers.length} PAPERS`;
     $('visible-count').textContent = `${visible.size}/${papers.length}`;
-    $('empty-state').hidden = shown.length > 0;
-    $('timeline-scroll').hidden = shown.length === 0;
-    $('timeline-mobile').hidden = shown.length === 0;
 
-    renderDesktop(shown);
-    renderMobile(shown);
+    const hasItems = shown.length > 0;
+    const isTable = viewMode === 'table';
+    $('empty-state').hidden = hasItems;
+    $('timeline-scroll').hidden = !hasItems || isTable;
+    $('timeline-mobile').hidden = !hasItems || isTable;
+    $('timeline-mobile').classList.toggle('is-table-mode', isTable);
+    $('comparison-view').hidden = !hasItems || !isTable;
+    $('export-actions').hidden = !hasItems || isTable;
+
+    if (!hasItems) {
+      currentOrderedList = [];
+      updateDialogNav();
+      return;
+    }
+
+    if (isTable) {
+      currentOrderedList = renderTable(shown);
+    } else {
+      renderDesktop(shown);
+      renderMobile(shown);
+      currentOrderedList = shown;
+    }
+    if ($('paper-dialog').open) {
+      updateDialogNav();
+    }
   }
 
   $('reset-filters').addEventListener('click', () => {
@@ -735,7 +1166,65 @@
     activeYear = 'all';
     search.value = '';
     $('year-filter').value = 'all';
+    Object.keys(quickFilters).forEach(k => { quickFilters[k] = false; });
+    document.querySelectorAll('#quick-filters .quick-chip').forEach(btn => {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    });
     syncRouteChips();
+    render();
+  });
+
+  $('export-png').addEventListener('click', exportPng);
+  $('export-svg').addEventListener('click', exportSvg);
+
+  $('timeline-scroll').addEventListener('wheel', event => {
+    const el = $('timeline-scroll');
+    if (el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      event.preventDefault();
+      el.scrollLeft += event.deltaY;
+    }
+  }, { passive: false });
+
+  $('dialog-prev').addEventListener('click', () => stepDialogPaper(-1));
+  $('dialog-next').addEventListener('click', () => stepDialogPaper(1));
+
+  $('dialog-note-add').addEventListener('click', () => {
+    const paper = papers.find(p => p.id === currentPaperId);
+    if (paper) renderDialogNote(paper, true);
+  });
+  $('dialog-note-edit').addEventListener('click', () => {
+    const paper = papers.find(p => p.id === currentPaperId);
+    if (paper) renderDialogNote(paper, true);
+  });
+  $('dialog-note-cancel').addEventListener('click', () => {
+    const paper = papers.find(p => p.id === currentPaperId);
+    if (paper) renderDialogNote(paper, false);
+  });
+  function commitDialogNote() {
+    const paper = papers.find(p => p.id === currentPaperId);
+    if (!paper) return;
+    const text = $('dialog-note-input').value.trim();
+    if (text) notesMap[paper.id] = text;
+    else delete notesMap[paper.id];
+    saveNotes();
+    renderDialogNote(paper, false);
+    render();
+  }
+  $('dialog-note-save').addEventListener('click', commitDialogNote);
+  $('dialog-note-input').addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      commitDialogNote();
+    }
+  });
+  $('dialog-note-clear').addEventListener('click', () => {
+    const paper = papers.find(p => p.id === currentPaperId);
+    if (!paper) return;
+    delete notesMap[paper.id];
+    saveNotes();
+    renderDialogNote(paper, false);
     render();
   });
 
@@ -768,9 +1257,20 @@
 
   search.addEventListener('input', render);
   document.addEventListener('keydown', event => {
-    if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+    const tag = document.activeElement?.tagName;
+    if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
       event.preventDefault();
       search.focus();
+      return;
+    }
+    if ($('paper-dialog').open && !lightbox.open && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        stepDialogPaper(-1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        stepDialogPaper(1);
+      }
     }
   });
 
@@ -783,6 +1283,13 @@
   initHeaderMeta();
   buildFilters();
   buildManager();
+  if (viewMode === 'table') {
+    document.querySelectorAll('.view-switch .view-btn').forEach(btn => {
+      const active = btn.dataset.view === 'table';
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+  }
   render();
   const initialPaperId = new URLSearchParams(window.location.search).get('paper');
   if (initialPaperId) {

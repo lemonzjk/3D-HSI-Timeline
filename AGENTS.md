@@ -8,7 +8,7 @@
 - 文件职责：
   - `index.html`：页面骨架与 `#paper-dialog` 弹窗结构。
   - `styles.css`：全部视觉样式、浅色 macOS Liquid Glass（液态玻璃）圆润组件、移动端响应式规则。
-  - `app.js`：动态 SVG+HTML 二维防重叠时间轴引擎、筛选/显示管理、图例联动、弹窗渲染及 `?paper=<id>` 深链接。
+  - `app.js`：动态 SVG+HTML 二维防重叠时间轴引擎、对比表格视图、导出高清 PNG/SVG、筛选/显示管理、图例联动、弹窗渲染、本地个人笔记、前后翻页及 `?paper=<id>` / `?view=table` 深链接。
   - `papers.js`：论文数据源 `window.PAPERS`（唯一数据维护入口）。
   - `reference/图片 1.pdf`：**唯一时间轴构图参考源**。
 - **论文 PDF 本地保存原则**：所有 `paper/*.pdf`（含主论文与 `*-supp.pdf`）已通过 `.gitignore` 排除，**仅保留本地供查看和批注，严禁强制提交进 Git（禁用 `git add -f`）**；其中 `paper/*-supp.pdf` 仍按用户要求不收录为时间轴节点、不删除。
@@ -31,7 +31,9 @@
    - 图例卡（`.timeline-legend` / `.mobile-legend`）**只显示当前可见论文中实际存在的路线**，空路线不占图例空间。
    - 顶部角标论文数（`#total-count`）与副标题年份跨度（`#year-span`）须实时同步当前可见子集。
 5. **macOS Liquid Glass 与圆润风格**
-   - 详情弹窗 `#paper-dialog` 采用浅色 macOS Tahoe Liquid Glass 风格：大圆角（`26px`）、高模糊高饱和毛玻璃（`blur(28px) saturate(190%)`）、顶部高光内描边与 `::before` 渐变亮边、多层浮影、根据论文路线动态微调光晕色，内部 `A / B / C` 三段内容采用嵌套圆角子卡片，关闭按钮与标签/PDF 按钮采用圆形或胶囊形。
+   - 详情弹窗 `#paper-dialog` 采用浅色 macOS Tahoe Liquid Glass 风格：大圆角（`26px`）、高模糊高饱和毛玻璃（`blur(28px) saturate(190%)`）、顶部高光内描边与 `::before` 渐变亮边、多层浮影、根据论文路线动态微调光晕色，内部 `A / B / C` 三段内容采用嵌套圆角子卡片，关闭按钮与标签采用圆形或胶囊形。
+   - **不提供「打开本地 PDF」按钮**：底部为 `← 上一篇 | 当前/总数 | 下一篇 →` 导航栏（支持键盘左右键）；**个人笔记默认空**，由用户手动添加/编辑并保存在浏览器 `localStorage['timeline-notes']` 中，不向 `papers.js` 写入个人笔记。
+   - **交互增强**：支持 `时间轴` ↔ `对比表` 切换、快捷筛选（`有开源代码` / `亮点论文` / `有笔记`）、滚轮横向滚动时间轴、以及纯前端生成独立矢量 SVG 与 3× 高清 PNG 导出。
    - 全局控件（搜索框、筛选芯片、管理按钮、管理抽屉、时间轴色块、亮点徽章、右下角图例卡、移动端卡片）保持圆润协调，并保留 `@media (prefers-reduced-transparency: reduce)` 实体白底降级。
 6. **移动端（≤640px）**
    - 自动隐藏横向时间轴 `.timeline-scroll`，展示纵向 `.timeline-mobile`。

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>高光谱三维视觉 · Paper Timeline</title>
-  <link rel="stylesheet" href="styles.css?v=20261227">
+  <link rel="stylesheet" href="styles.css?v=20261227b">
 </head>
 <body>
   <header class="page-head">
@@ -24,10 +24,14 @@
       <div class="controls-top">
         <label class="search-box">
           <span aria-hidden="true">⌕</span>
-          <input id="search" type="search" placeholder="搜索论文、机构、venue 或关键词" aria-label="搜索论文">
+          <input id="search" type="search" placeholder="搜索论文、机构、venue、笔记或关键词" aria-label="搜索论文">
           <kbd>/</kbd>
         </label>
         <div class="control-actions">
+          <div class="view-switch" role="tablist" aria-label="视图切换">
+            <button type="button" class="view-btn active" data-view="timeline" role="tab" aria-selected="true">时间轴</button>
+            <button type="button" class="view-btn" data-view="table" role="tab" aria-selected="false">对比表</button>
+          </div>
           <label class="year-control">年份
             <select id="year-filter" aria-label="按年份筛选">
               <option value="all">全部</option>
@@ -42,6 +46,12 @@
       <div class="route-filters">
         <span>研究路线</span>
         <div id="category-filters" class="filter-options"></div>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <div id="quick-filters" class="quick-options" aria-label="快捷筛选">
+          <button type="button" class="quick-chip" data-quick="code" aria-pressed="false">有开源代码</button>
+          <button type="button" class="quick-chip" data-quick="highlight" aria-pressed="false">亮点论文</button>
+          <button type="button" class="quick-chip" data-quick="notes" aria-pressed="false">有笔记</button>
+        </div>
         <button id="reset-filters" class="reset-button">重置</button>
       </div>
 
@@ -58,10 +68,16 @@
       </div>
     </section>
 
-    <section class="timeline-section" aria-label="论文时间轴">
+    <section class="timeline-section" aria-label="论文视图">
       <div class="timeline-caption">
         <span>FOUNDATION → SPECTRAL → UNDERSTANDING</span>
-        <span id="result-label"></span>
+        <div class="caption-right">
+          <span id="result-label"></span>
+          <div id="export-actions" class="export-actions">
+            <button id="export-png" class="export-btn" type="button" title="导出高清 PNG 图片（3×）">导出 PNG</button>
+            <button id="export-svg" class="export-btn" type="button" title="导出矢量 SVG 文件">导出 SVG</button>
+          </div>
+        </div>
       </div>
 
       <div id="timeline-scroll" class="timeline-scroll">
@@ -70,12 +86,14 @@
 
       <div id="timeline-mobile" class="timeline-mobile" aria-label="移动端纵向时间轴"></div>
 
+      <div id="comparison-view" class="comparison-view" hidden></div>
+
       <div id="empty-state" class="empty-state" hidden>没有匹配的论文。请调整筛选条件。</div>
     </section>
 
     <footer>
-      <span>LOCAL READING MAP · MAIN PAPERS ONLY</span>
-      <span>论文摘要、机构与路线可在 <code>papers.js</code> 中维护</span>
+      <span>HYPERSPECTRAL 3D READING MAP · MAIN PAPERS ONLY</span>
+      <span>论文数据可在 <code>papers.js</code> 中维护 · 个人笔记保存在浏览器本地</span>
     </footer>
   </main>
 
@@ -126,9 +144,39 @@
       </div>
     </section>
 
-    <div class="dialog-bottom">
-      <span>本地归档论文</span>
-      <a id="dialog-pdf" class="pdf-link" target="_blank" rel="noopener">打开本地 PDF ↗</a>
+    <div id="dialog-note-empty" class="note-empty">
+      <button id="dialog-note-add" class="note-add-btn" type="button">+ 添加个人笔记</button>
+    </div>
+
+    <section id="dialog-note-section" class="dialog-section note-section" hidden>
+      <span>注</span>
+      <div>
+        <div class="note-head">
+          <h3>个人笔记</h3>
+          <button id="dialog-note-edit" class="note-inline-btn" type="button">编辑</button>
+        </div>
+        <p id="dialog-note-text" class="note-copy"></p>
+        <div id="dialog-note-editor" class="note-editor" hidden>
+          <textarea id="dialog-note-input" class="note-textarea" rows="4" placeholder="记录这篇论文的亮点、局限、实验细节或灵感…（Ctrl+Enter 保存）"></textarea>
+          <div class="note-actions">
+            <button id="dialog-note-save" class="note-btn note-btn-primary" type="button">保存</button>
+            <button id="dialog-note-cancel" class="note-btn note-btn-ghost" type="button">取消</button>
+            <button id="dialog-note-clear" class="note-btn note-btn-danger" type="button" hidden>清空</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dialog-bottom dialog-nav">
+      <button id="dialog-prev" class="nav-pill" type="button" aria-label="上一篇论文">
+        <span aria-hidden="true">←</span>
+        <span id="dialog-prev-label">上一篇</span>
+      </button>
+      <span id="dialog-counter" class="dialog-counter"></span>
+      <button id="dialog-next" class="nav-pill" type="button" aria-label="下一篇论文">
+        <span id="dialog-next-label">下一篇</span>
+        <span aria-hidden="true">→</span>
+      </button>
     </div>
   </dialog>
 
@@ -138,7 +186,7 @@
     <p id="lightbox-caption" class="lightbox-caption" hidden></p>
   </dialog>
 
-  <script src="papers.js?v=20261227"></script>
-  <script src="app.js?v=20261227"></script>
+  <script src="papers.js?v=20261227b"></script>
+  <script src="app.js?v=20261227b"></script>
 </body>
 </html>
