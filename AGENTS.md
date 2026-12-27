@@ -56,6 +56,7 @@
   - `data`（多模态数据与重建，紫 `#8e6bbf` / 浅底 `#ede4f7`）
   - `materials`（材料分解与理解，金 `#eeb211` / 浅底 `#fff2cc`）
 - `authors`、`file`（位于 `paper/` 下的主论文 PDF 文件名）。
+- `links`（可选）：资源链接对象，内置图标与标签支持 `paper`（论文）、`project`（主页）、`code`（代码）、`poster`（海报）、`dataset`（数据集）、`video`（视频）、`slides`（幻灯片），渲染在弹窗机构信息下方、A 卡片上方。**只填入已核实的真实链接**（或本地相对路径），禁止臆造未发布的代码/海报 URL；无链接时自动隐藏整栏。
 - `figure`（可选）：核心方法框架图相对路径，统一存放为 `assets/figures/<id>.webp`。渲染 PDF 时须使用 `pdftoppm -hide-annotations -png -r 240` 去除个人高亮/便签注释，仅保留图本体（剔除 `Fig. X` 图注、正文与水印），加约 `12px` 白边并压缩为 WebP（最大宽度 `1600px`，`quality=90`）；**弹窗内放在 B 核心思想 与 C 方法细节与贡献之间**，支持点击弹出原生长图 Lightbox（按 `Esc` 仅关闭大图）。无 `figure` 时自动隐藏该卡片。
 - `figureCaption`（可选）：一句话中文图注。
 

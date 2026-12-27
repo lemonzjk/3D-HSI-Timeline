@@ -169,6 +169,74 @@
     return haystack.includes(query);
   }
 
+  const LINK_ORDER = ['paper', 'project', 'code', 'poster', 'dataset', 'video', 'slides'];
+  const LINK_META = {
+    paper: {
+      label: '论文',
+      icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'
+    },
+    project: {
+      label: '主页',
+      icon: '<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+    },
+    code: {
+      label: '代码',
+      icon: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'
+    },
+    poster: {
+      label: '海报',
+      icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>'
+    },
+    dataset: {
+      label: '数据集',
+      icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>'
+    },
+    video: {
+      label: '视频',
+      icon: '<circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5"/>'
+    },
+    slides: {
+      label: '幻灯片',
+      icon: '<rect x="3" y="4" width="18" height="12" rx="2"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/>'
+    },
+    _default: {
+      label: '',
+      icon: '<path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07"/>'
+    }
+  };
+
+  function renderDialogLinks(paper) {
+    const container = $('dialog-links');
+    container.replaceChildren();
+    const links = paper.links;
+    if (!links || typeof links !== 'object') {
+      container.hidden = true;
+      return;
+    }
+    const keys = [
+      ...LINK_ORDER.filter(key => links[key]),
+      ...Object.keys(links).filter(key => !LINK_ORDER.includes(key) && links[key])
+    ];
+    if (!keys.length) {
+      container.hidden = true;
+      return;
+    }
+    keys.forEach(key => {
+      const url = String(links[key]).trim();
+      if (!url) return;
+      const meta = LINK_META[key] || LINK_META._default;
+      const label = meta.label || key;
+      const link = document.createElement('a');
+      link.className = 'resource-pill';
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${meta.icon}</svg><span>${label}</span><span class="pill-arrow" aria-hidden="true">↗</span>`;
+      container.append(link);
+    });
+    container.hidden = container.children.length === 0;
+  }
+
   function openPaper(paper) {
     const route = routeOf(paper);
     const dialog = $('paper-dialog');
@@ -195,6 +263,7 @@
     $('dialog-title').textContent = paper.title;
     $('dialog-authors').textContent = paper.authors || '';
     $('dialog-affiliation').textContent = paper.affiliationFull || paper.affiliation || '';
+    renderDialogLinks(paper);
     $('dialog-context').textContent = paper.context || paper.problem || '';
     $('dialog-core').textContent = paper.coreIdea || paper.problem || '';
 
@@ -227,7 +296,14 @@
         return li;
       })
     );
-    $('dialog-pdf').href = `paper/${encodeURIComponent(paper.file)}`;
+    const pdfLink = $('dialog-pdf');
+    if (paper.file) {
+      pdfLink.href = `paper/${encodeURIComponent(paper.file)}`;
+      pdfLink.hidden = false;
+    } else {
+      pdfLink.removeAttribute('href');
+      pdfLink.hidden = true;
+    }
     if (!dialog.open) dialog.showModal();
   }
 

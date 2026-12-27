@@ -28,6 +28,7 @@ python3 -m http.server 8000
    - `category`：研究路线，`foundation`（表示与渲染基础）、`spectral`（高光谱三维重建）、`data`（多模态数据与重建）、`materials`（材料分解与理解）
    - `authors`：作者列表
    - `file`：`paper/` 目录下的 PDF 文件名
+   - `links`（可选）：相关链接对象，支持 `paper`（论文）、`project`（主页）、`code`（代码）、`poster`（海报）、`dataset`（数据集）、`video`（视频）、`slides`（幻灯片），展示在弹窗标题下方胶囊栏中
    - `figure`（可选）：方法框架图相对路径，统一放在 `assets/figures/<id>.webp`（展示在弹窗「B 核心思想」与「C 方法细节与贡献」之间，支持点击放大预览）
    - `figureCaption`（可选）：一句话说明框架图内容
    - `context`：任务背景、已有方法与现有问题

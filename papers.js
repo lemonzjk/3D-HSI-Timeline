@@ -12,6 +12,11 @@ window.PAPERS = [
     category: 'foundation',
     authors: 'Ben Mildenhall, Pratul P. Srinivasan, Matthew Tancik, Jonathan T. Barron, Ravi Ramamoorthi, Ren Ng',
     file: 'NeRF-ECCV2020.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2003.08934',
+      project: 'https://www.matthewtancik.com/nerf',
+      code: 'https://github.com/bmild/nerf'
+    },
     figure: 'assets/figures/nerf.webp',
     figureCaption: 'NeRF 整体流程：沿相机光线采样 5D 坐标输入 MLP，再经可微体渲染合成图像并计算重建损失。',
     problem: '如何从稀疏、已知相机位姿的图像中恢复连续的场景表示，并合成未观测视角的高质量图像？',
@@ -36,6 +41,11 @@ window.PAPERS = [
     category: 'foundation',
     authors: 'Dor Verbin, Peter Hedman, Ben Mildenhall, Todd Zickler, Jonathan T. Barron, Pratul P. Srinivasan',
     file: 'Ref-NeRF-CVPR2022-Oral.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2112.03907',
+      project: 'https://dorverbin.github.io/refnerf/',
+      code: 'https://github.com/google-research/multinerf'
+    },
     figure: 'assets/figures/ref-nerf.webp',
     figureCaption: 'Ref-NeRF 与 Mip-NeRF 架构对比：空间 MLP 显式输出漫反射色、镜面着色、粗糙度与法向量，经反射方向与积分方向编码（IDE）后由方向 MLP 解码镜面辐射。',
     problem: '传统 NeRF 及其扩展（如 mip-NeRF）在高光/反射表面上难以准确插值视角相关外观，容易出现高光闪烁伪影，并倾向用物体内部各向同性发光体“伪造”高光，导致几何表面呈雾状且法向量噪声严重。',
@@ -60,6 +70,11 @@ window.PAPERS = [
     category: 'foundation',
     authors: 'Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, George Drettakis',
     file: '3DGS-TOG2023.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2308.04079',
+      project: 'https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/',
+      code: 'https://github.com/graphdeco-inria/gaussian-splatting'
+    },
     figure: 'assets/figures/3dgs.webp',
     figureCaption: '3DGS 训练闭环：从 SfM 稀疏点云初始化三维高斯，经可微分块光栅化与自适应密度控制联合优化。',
     problem: '当时的辐射场方法要么训练和渲染成本较高，要么为了速度牺牲画质，难以在 1080p 分辨率下实现高质量实时新视角渲染。',
@@ -83,6 +98,10 @@ window.PAPERS = [
     category: 'spectral',
     authors: 'Jiabao Li, Yuqi Li, Ciliang Sun, Chong Wang, Jinhui Xiang',
     file: 'Spec-NeRF-ICASSP2024.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2310.12987',
+      code: 'https://github.com/CPREgroup/SpecNeRF-v2'
+    },
     figure: 'assets/figures/spec-nerf.webp',
     figureCaption: 'Spec-NeRF 流程：滤光片采集多视角 RGB 图像，联合估计多光谱辐射场与相机光谱敏感函数并由 RGB 观测监督。',
     problem: '多光谱三维重建通常依赖专用光谱设备或已知相机光谱响应，采集成本较高，也限制了方法的适用性。',
@@ -107,6 +126,10 @@ window.PAPERS = [
     category: 'spectral',
     authors: 'Gerry Chen, Sunil Kumar Narayanan, Thomas Gautier Ottou, Benjamin Missaoui, Harsh Muriki, Cédric Pradalier, Yongsheng Chen',
     file: 'HS-NeRF-CVPRWorkshop2025-Spotlight.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2403.14839',
+      project: 'https://gchenfc.github.io/hs-nerf-website/'
+    },
     figure: 'assets/figures/hs-nerf.webp',
     figureCaption: 'HS-NeRF 与 RGB 基线对比：引入连续波长 λ 作为输入，将输出扩展为随波长变化的辐射与透射光谱。',
     problem: '传统高光谱三维重建受相机与采集流程限制，难以同时获得场景的空间结构和连续波段信息，也不易处理非朗伯表面等情况。',
@@ -130,6 +153,9 @@ window.PAPERS = [
     category: 'spectral',
     authors: 'Christopher Thirgood, Oscar Mendez, Erin Ling, Jon Storey, Simon Hadfield',
     file: 'HyperGS-CVPR2025.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2412.12849'
+    },
     figure: 'assets/figures/hypergs.webp',
     figureCaption: 'HyperGS 系统框图：在潜空间中融合高光谱高斯与视角相关 Hash MLP 进行光栅化，再解码还原完整光谱图像。',
     problem: 'NeRF 类方法可以表示高光谱场景，但训练和渲染开销较大；高维光谱数据也使直接套用 RGB 三维高斯表示变得困难。',
@@ -153,6 +179,11 @@ window.PAPERS = [
     category: 'data',
     authors: 'Federico Lincetto, Gianluca Agresti, Mattia Rossi, Pietro Zanuttigh',
     file: 'MultimodalStudio-CVPR2025.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2503.19673',
+      project: 'https://lttm.github.io/MultimodalStudio/',
+      code: 'https://github.com/LTTM/MultimodalStudio'
+    },
     figure: 'assets/figures/multimodal-studio.webp',
     figureCaption: 'MMS-FW 框架概览：融合异构传感器未对齐多模态输入，统一渲染严格对齐的多模态新视角及几何法向/深度。',
     problem: '神经渲染多数依赖 RGB 数据，不同成像模态之间的信息迁移研究受限于多模态、多视角数据不足，以及传感器内参与数据形态不一致。',
@@ -176,6 +207,11 @@ window.PAPERS = [
     category: 'materials',
     authors: 'Fabian Perez, Sara Rojas, Carlos Hinojosa, Hoover Rueda-Chacón, Bernard Ghanem',
     file: 'UnMix-NeRF-ICCV2025.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2506.21884',
+      project: 'https://www.factral.co/UnMix-NeRF/',
+      code: 'https://github.com/Factral/UnMix-NeRF'
+    },
     figure: 'assets/figures/unmix-nerf.webp',
     figureCaption: 'UnMix-NeRF 框架：联合预测密度、材料丰度与缩放因子，并与可学习全局端元字典组合完成体渲染与光谱解混。',
     problem: '仅依靠 RGB 的三维语义分割难以区分颜色相近、光谱特征不同的材料；普通光谱新视角合成也没有充分利用材料混合结构。',
@@ -199,6 +235,10 @@ window.PAPERS = [
     category: 'spectral',
     authors: 'Sunil Kumar Narayanan, Lingjun Zhao, Lu Gan, Yongsheng Chen',
     file: 'DD-HGS-3DV2026.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2505.21890',
+      project: 'https://dragonpg2000.github.io/DDHGS-website/'
+    },
     figure: 'assets/figures/dd-hgs.webp',
     figureCaption: 'DD-HGS 框架：以波长编码预测球谐偏移，结合扩散去噪模块与 KL 散度光谱损失提升高光谱渲染保真度。',
     problem: '高光谱 NeRF 的训练与渲染速度较慢，直接扩展三维高斯溅射又难以保持高光谱细节与光谱保真度。',
@@ -222,6 +262,12 @@ window.PAPERS = [
     category: 'materials',
     authors: 'Chia-Ming Lee, Yu-Jou Hsiao, Ming-Ching Chang, Xin Li, Yu-Lun Liu, Chih-Chung Hsu',
     file: 'SWR-Arxiv2610.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2610.19520',
+      project: 'https://ming053l.github.io/Spectral-World-Renderer/',
+      code: 'https://github.com/ming053l/Spectral-World-Renderer',
+      dataset: 'https://huggingface.co/datasets/ming0531/SWR-Bench'
+    },
     figure: 'assets/figures/swr.webp',
     figureCaption: 'SWR 重建与解混流程：先用 RGB 拟合高斯骨架，冻结几何后再解码共享端元字典上的材料丰度与混合光谱。',
     problem: '高光谱高斯表示能重建光谱，但材料识别往往留给逐像素后处理；真实数据又缺少像素级材料标签和亚像素比例标注。',
@@ -245,6 +291,9 @@ window.PAPERS = [
     category: 'data',
     authors: 'Enis Baty, Christopher Thirgood, Simon Hadfield',
     file: 'HOD-Arxiv2612.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2612.04602'
+    },
     figure: 'assets/figures/hod.webp',
     figureCaption: 'HOD 数据集概览：涵盖 54 个日常物体场景，配对多视角 141 波段高光谱快照与高分辨率 RAW RGB 图像。',
     problem: '高光谱图像提供材料光谱信息，RGB 提供高空间细节，但缺少跨视角、准确标定且同时配对高分辨率 RGB 的高光谱数据集。',
@@ -268,6 +317,9 @@ window.PAPERS = [
     category: 'spectral',
     authors: 'Yuqiao He, Xiaoyan Liu, Jianxu Mao, Wenbin He, Ating Yin, Caiping Liu, Yaonan Wang, Hui Zhang, Yurong Chen',
     file: 'DAH-GS-Arxiv2612.pdf',
+    links: {
+      paper: 'https://arxiv.org/abs/2612.08164'
+    },
     figure: 'assets/figures/dah-gs.webp',
     figureCaption: 'DAH-GS 框架：将 CASSI 前向退化与逐帧几何修正嵌入低秩高光谱 3DGS 优化，直接在测量域端到端重建。',
     problem: 'CASSI 可快速采集压缩光谱测量，但逐视角恢复高光谱图像是病态问题，且标定误差和采集中的几何扰动会进一步降低重建质量。',
