@@ -506,23 +506,6 @@
       role: 'presentation'
     });
 
-    // Solid black horizontal axis with crisp right arrowhead.
-    const axisEnd = layout.canvasW - 16;
-    svg.append(
-      svgEl('line', {
-        x1: 6,
-        y1: layout.axisY,
-        x2: axisEnd,
-        y2: layout.axisY,
-        stroke: '#111111',
-        'stroke-width': 3.5
-      }),
-      svgEl('polygon', {
-        points: `${axisEnd - 1},${layout.axisY - 6.5} ${layout.canvasW - 3},${layout.axisY} ${axisEnd - 1},${layout.axisY + 6.5}`,
-        fill: '#111111'
-      })
-    );
-
     const stemMap = new Map();
     layout.nodes.forEach(node => {
       const route = routeOf(node.paper);
@@ -548,6 +531,23 @@
       stemMap.set(node.paper.id, group);
       svg.append(group);
     });
+
+    // Draw the black horizontal axis and arrowhead on top for clean T-junctions.
+    const axisEnd = layout.canvasW - 16;
+    svg.append(
+      svgEl('line', {
+        x1: 6,
+        y1: layout.axisY,
+        x2: axisEnd,
+        y2: layout.axisY,
+        stroke: '#111111',
+        'stroke-width': 3.5
+      }),
+      svgEl('polygon', {
+        points: `${axisEnd - 1},${layout.axisY - 6.5} ${layout.canvasW - 3},${layout.axisY} ${axisEnd - 1},${layout.axisY + 6.5}`,
+        fill: '#111111'
+      })
+    );
 
     stage.append(svg);
 
