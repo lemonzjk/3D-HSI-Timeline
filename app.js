@@ -16,24 +16,14 @@
   const years = [...new Set(papers.map(p => p.year))].sort((a, b) => a - b);
   const knownIds = new Set(papers.map(p => p.id));
 
-  // Restore visibility selection while automatically showing newly added papers.
-  const storedRaw = localStorage.getItem('timeline-visible');
-  let stored = [];
-  try { stored = JSON.parse(storedRaw || '[]'); } catch { stored = []; }
-  if (!Array.isArray(stored)) stored = [];
-  const visible = new Set(stored.filter(id => knownIds.has(id)));
-  if (storedRaw === null) {
-    papers.forEach(paper => visible.add(paper.id));
-  }
-  let previousIds = [];
-  try { previousIds = JSON.parse(localStorage.getItem('timeline-known') || '[]'); } catch { previousIds = []; }
-  if (!Array.isArray(previousIds)) previousIds = [];
-  if (previousIds.length) {
-    papers.forEach(paper => {
-      if (!previousIds.includes(paper.id)) visible.add(paper.id);
-    });
-  }
-  localStorage.setItem('timeline-known', JSON.stringify(papers.map(p => p.id)));
+  // Persist only explicitly hidden paper IDs so newly added papers stay visible across refreshes.
+  localStorage.removeItem('timeline-visible');
+  localStorage.removeItem('timeline-known');
+  let storedHidden = [];
+  try { storedHidden = JSON.parse(localStorage.getItem('timeline-hidden') || '[]'); } catch { storedHidden = []; }
+  if (!Array.isArray(storedHidden)) storedHidden = [];
+  const hiddenIds = new Set(storedHidden.filter(id => knownIds.has(id)));
+  const visible = new Set(papers.map(p => p.id).filter(id => !hiddenIds.has(id)));
 
   let activeRoute = 'all';
   let activeYear = 'all';
@@ -64,7 +54,8 @@
   }
 
   function saveVisibility() {
-    localStorage.setItem('timeline-visible', JSON.stringify([...visible]));
+    const hidden = papers.filter(p => !visible.has(p.id)).map(p => p.id);
+    localStorage.setItem('timeline-hidden', JSON.stringify(hidden));
   }
 
   function syncRouteChips() {
