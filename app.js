@@ -1002,10 +1002,21 @@
       .replace(/"/g, '&quot;');
   }
 
+  function mixHex(hexA, hexB, weight = 0.5) {
+    const parse = hex => {
+      const h = hex.replace('#', '');
+      return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    };
+    const [r1, g1, b1] = parse(hexA);
+    const [r2, g2, b2] = parse(hexB);
+    const mix = (a, b) => Math.round(a * (1 - weight) + b * weight).toString(16).padStart(2, '0');
+    return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
+  }
+
   function buildExportSvg(shown) {
     if (!shown.length) return null;
     const layout = layoutTimeline(shown);
-    const pad = 20;
+    const pad = 28;
     const totalW = layout.canvasW + pad * 2;
     const totalH = layout.canvasH + pad * 2;
     const axisY = layout.axisY + pad;
@@ -1013,32 +1024,94 @@
 
     const parts = [];
     parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">`);
+    parts.push('<defs>');
+    Object.entries(routes).forEach(([id, route]) => {
+      const top = mixHex(route.tint, '#ffffff', 0.58);
+      const mid = mixHex(route.tint, '#ffffff', 0.2);
+      parts.push(
+        `<linearGradient id="glass-fill-${id}" x1="0" y1="0" x2="0" y2="1">` +
+        `<stop offset="0%" stop-color="${top}"/>` +
+        `<stop offset="50%" stop-color="${mid}"/>` +
+        `<stop offset="100%" stop-color="${route.tint}"/>` +
+        `</linearGradient>`
+      );
+    });
+    parts.push(
+      '<linearGradient id="glass-sheen" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.68"/>' +
+      '<stop offset="55%" stop-color="#ffffff" stop-opacity="0.1"/>' +
+      '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
+      '</linearGradient>'
+    );
+    parts.push(
+      '<linearGradient id="glass-rim" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>' +
+      '<stop offset="48%" stop-color="#ffffff" stop-opacity="0.22"/>' +
+      '<stop offset="100%" stop-color="#ffffff" stop-opacity="0.62"/>' +
+      '</linearGradient>'
+    );
+    parts.push(
+      '<linearGradient id="legend-fill" x1="0" y1="0" x2="0.85" y2="1">' +
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>' +
+      '<stop offset="55%" stop-color="#f1f4f9" stop-opacity="0.88"/>' +
+      '<stop offset="100%" stop-color="#fafbfd" stop-opacity="0.94"/>' +
+      '</linearGradient>'
+    );
+    parts.push(
+      '<linearGradient id="badge-fill" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#fff8f2"/>' +
+      '<stop offset="100%" stop-color="#ffebd9"/>' +
+      '</linearGradient>'
+    );
+    parts.push(
+      '<filter id="node-shadow" x="-25%" y="-35%" width="150%" height="190%">' +
+      '<feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#0f172a" flood-opacity="0.11"/>' +
+      '<feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#0f172a" flood-opacity="0.06"/>' +
+      '</filter>'
+    );
+    parts.push(
+      '<filter id="legend-shadow" x="-22%" y="-25%" width="144%" height="165%">' +
+      '<feDropShadow dx="0" dy="9" stdDeviation="8.5" flood-color="#0f172a" flood-opacity="0.12"/>' +
+      '<feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0f172a" flood-opacity="0.06"/>' +
+      '</filter>'
+    );
+    parts.push(
+      '<filter id="badge-shadow" x="-20%" y="-30%" width="140%" height="180%">' +
+      '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#7c2d12" flood-opacity="0.09"/>' +
+      '</filter>'
+    );
+    parts.push('</defs>');
     parts.push(`<rect width="${totalW}" height="${totalH}" fill="#ffffff"/>`);
 
-    // Draw stems and dots first so the black axis overlays cleanly.
+    // Draw stems and glossy dots first so the black axis overlays cleanly.
     layout.nodes.forEach(node => {
       const route = routeOf(node.paper);
       const x = node.x + pad;
       const dotY = axisY + node.dotY;
       parts.push(`<line x1="${x}" y1="${axisY}" x2="${x}" y2="${dotY}" stroke="${route.color}" stroke-width="3"/>`);
       parts.push(`<circle cx="${x}" cy="${dotY}" r="${layout.dotR}" fill="${route.color}"/>`);
+      parts.push(`<circle cx="${x - 1.6}" cy="${dotY - 1.6}" r="1.7" fill="#ffffff" fill-opacity="0.55"/>`);
     });
 
     // Black horizontal axis + arrowhead on top.
     parts.push(`<line x1="${pad + 6}" y1="${axisY}" x2="${axisEnd}" y2="${axisY}" stroke="#111111" stroke-width="3.5"/>`);
     parts.push(`<polygon points="${axisEnd - 1},${axisY - 6.5} ${pad + layout.canvasW - 3},${axisY} ${axisEnd - 1},${axisY + 6.5}" fill="#111111"/>`);
 
-    // Paper nodes (box, affiliation, venue, optional highlight badge).
+    // Paper nodes with Liquid Glass gradients, specular sheen, rim, and soft shadow.
     layout.nodes.forEach(node => {
       const p = node.paper;
+      const routeId = routes[p.category] ? p.category : 'foundation';
       const route = routeOf(p);
       const x = node.x + pad;
       const cardTop = axisY + node.cardTop;
       const cardGap = p.affiliation ? 5 : 0;
       const boxY = node.side === 'above' ? cardTop + node.affilH + cardGap : cardTop;
       const boxX = x - node.boxW / 2;
+      const sheenH = Math.round(node.boxH * 0.52);
 
-      parts.push(`<rect x="${boxX}" y="${boxY}" width="${node.boxW}" height="${node.boxH}" rx="10" ry="10" fill="${route.tint}" stroke="${route.color}" stroke-opacity="0.28" stroke-width="1"/>`);
+      parts.push(`<rect x="${boxX}" y="${boxY}" width="${node.boxW}" height="${node.boxH}" rx="10" ry="10" fill="url(#glass-fill-${routeId})" stroke="${route.color}" stroke-opacity="0.26" stroke-width="1" filter="url(#node-shadow)"/>`);
+      parts.push(`<rect x="${boxX + 1}" y="${boxY + 1}" width="${node.boxW - 2}" height="${sheenH}" rx="9" ry="9" fill="url(#glass-sheen)"/>`);
+      parts.push(`<rect x="${boxX + 0.8}" y="${boxY + 0.8}" width="${node.boxW - 1.6}" height="${node.boxH - 1.6}" rx="9.2" ry="9.2" fill="none" stroke="url(#glass-rim)" stroke-width="1"/>`);
       parts.push(`<text x="${x}" y="${boxY + node.boxH / 2 + 5.5}" text-anchor="middle" font-family="Times New Roman, Georgia, Noto Serif SC, serif" font-size="16" font-weight="500" fill="#161616">${escapeXml(p.shortTitle)}</text>`);
 
       if (p.affiliation) {
@@ -1056,12 +1129,13 @@
         const badgeText = `★ ${p.highlight}`;
         const badgeW = Math.max(48, badgeText.length * 7 + 12);
         const badgeY = vy + 6;
-        parts.push(`<rect x="${vx}" y="${badgeY}" width="${badgeW}" height="17" rx="8.5" ry="8.5" fill="#fff1e6" stroke="#f0bfa0" stroke-width="1"/>`);
+        parts.push(`<rect x="${vx}" y="${badgeY}" width="${badgeW}" height="17" rx="8.5" ry="8.5" fill="url(#badge-fill)" stroke="#f0bfa0" stroke-width="1" filter="url(#badge-shadow)"/>`);
+        parts.push(`<rect x="${vx + 0.8}" y="${badgeY + 0.8}" width="${badgeW - 1.6}" height="15.4" rx="7.7" ry="7.7" fill="none" stroke="url(#glass-rim)" stroke-width="0.9"/>`);
         parts.push(`<text x="${vx + badgeW / 2}" y="${badgeY + 12}" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b54512">${escapeXml(badgeText)}</text>`);
       }
     });
 
-    // Bottom-right legend containing only routes present in shown papers.
+    // Bottom-right Liquid Glass legend containing only routes present in shown papers.
     const present = new Set(shown.map(p => p.category));
     const legendRoutes = Object.entries(routes).filter(([id]) => present.has(id));
     if (legendRoutes.length) {
@@ -1072,11 +1146,15 @@
       const lH = lPadY * 2 + legendRoutes.length * rowH - 2;
       const lx = pad + layout.canvasW - lW - 14;
       const ly = pad + layout.canvasH - lH - 12;
-      parts.push(`<rect x="${lx}" y="${ly}" width="${lW}" height="${lH}" rx="14" ry="14" fill="#f7f8fa" stroke="#d0d4da" stroke-width="1.2"/>`);
+      const lSheenH = Math.round(lH * 0.44);
+      parts.push(`<rect x="${lx}" y="${ly}" width="${lW}" height="${lH}" rx="16" ry="16" fill="url(#legend-fill)" stroke="#191d24" stroke-opacity="0.16" stroke-width="1" filter="url(#legend-shadow)"/>`);
+      parts.push(`<rect x="${lx + 1}" y="${ly + 1}" width="${lW - 2}" height="${lSheenH}" rx="15" ry="15" fill="url(#glass-sheen)"/>`);
+      parts.push(`<rect x="${lx + 0.9}" y="${ly + 0.9}" width="${lW - 1.8}" height="${lH - 1.8}" rx="15.1" ry="15.1" fill="none" stroke="url(#glass-rim)" stroke-width="1"/>`);
       legendRoutes.forEach(([, route], idx) => {
         const ry = ly + lPadY + idx * rowH + 10;
         parts.push(`<line x1="${lx + lPadX}" y1="${ry}" x2="${lx + lPadX + 26}" y2="${ry}" stroke="${route.color}" stroke-width="3" stroke-linecap="round"/>`);
         parts.push(`<circle cx="${lx + lPadX + 26}" cy="${ry}" r="4.5" fill="${route.color}"/>`);
+        parts.push(`<circle cx="${lx + lPadX + 24.7}" cy="${ry - 1.3}" r="1.4" fill="#ffffff" fill-opacity="0.55"/>`);
         parts.push(`<text x="${lx + lPadX + 38}" y="${ry + 4}" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="12" fill="#1c1d1a">${escapeXml(route.label)}</text>`);
       });
     }
