@@ -644,7 +644,7 @@
       }
     }
 
-    canvasW = Math.max(canvasW, legendSize.width + 120);
+    canvasW = Math.max(canvasW, legendSize.width + 48);
 
     const aboveNodes = nodes.filter(n => n.side === 'above');
     const belowNodes = nodes.filter(n => n.side === 'below');
@@ -652,33 +652,13 @@
       aboveNodes.length ? 124 : 84,
       ...aboveNodes.map(n => Math.ceil(-n.cardTop) + 24)
     );
-    let bottomExtent = Math.max(
+    const belowContentMax = belowNodes.length
+      ? Math.max(...belowNodes.map(n => Math.ceil(n.cardBottom)))
+      : 42;
+    const bottomExtent = Math.max(
       belowNodes.length ? 124 : 84,
-      legendSize.height + 26,
-      ...belowNodes.map(n => Math.ceil(n.cardBottom) + 24)
+      belowContentMax + 22 + legendSize.height + 12
     );
-
-    // Guarantee bottom-right legend never overlaps any below-axis node, stem, or venue label.
-    const legendLeft = canvasW - legendSize.width - 14;
-    const legendRight = canvasW - 14;
-    const legendTop = bottomExtent - legendSize.height - 12;
-    const legendBottom = bottomExtent - 12;
-
-    let maxConflictBottom = 0;
-    nodes.forEach(n => {
-      if (n.side !== 'below') return;
-      const cLeft = n.x - n.cardW / 2 - 8;
-      const cRight = n.x + n.cardW / 2 + 8;
-      const vLeft = n.x + VENUE_OFFSET_X - 4;
-      const vRight = n.x + VENUE_OFFSET_X + n.venueW + 6;
-      const overlapsCard = cRight > legendLeft && cLeft < legendRight && n.cardBottom + 6 > legendTop && n.cardTop - 6 < legendBottom;
-      const overlapsVenue = vRight > legendLeft && vLeft < legendRight && n.venueBottom + 4 > legendTop && n.venueTop - 4 < legendBottom;
-      if (overlapsCard) maxConflictBottom = Math.max(maxConflictBottom, Math.ceil(n.cardBottom));
-      if (overlapsVenue) maxConflictBottom = Math.max(maxConflictBottom, Math.ceil(n.venueBottom));
-    });
-    if (maxConflictBottom > 0) {
-      bottomExtent = Math.max(bottomExtent, maxConflictBottom + legendSize.height + 28);
-    }
 
     return {
       nodes,
@@ -1135,27 +1115,30 @@
       }
     });
 
-    // Bottom-right Liquid Glass legend containing only routes present in shown papers.
+    // Bottom-center horizontal Liquid Glass pill legend containing only routes present in shown papers.
     const present = new Set(shown.map(p => p.category));
     const legendRoutes = Object.entries(routes).filter(([id]) => present.has(id));
     if (legendRoutes.length) {
-      const lPadX = 16;
-      const lPadY = 11;
-      const rowH = 22;
-      const lW = 168;
-      const lH = lPadY * 2 + legendRoutes.length * rowH - 2;
-      const lx = pad + layout.canvasW - lW - 14;
-      const ly = pad + layout.canvasH - lH - 12;
-      const lSheenH = Math.round(lH * 0.44);
-      parts.push(`<rect x="${lx}" y="${ly}" width="${lW}" height="${lH}" rx="16" ry="16" fill="url(#legend-fill)" stroke="#191d24" stroke-opacity="0.16" stroke-width="1" filter="url(#legend-shadow)"/>`);
-      parts.push(`<rect x="${lx + 1}" y="${ly + 1}" width="${lW - 2}" height="${lSheenH}" rx="15" ry="15" fill="url(#glass-sheen)"/>`);
-      parts.push(`<rect x="${lx + 0.9}" y="${ly + 0.9}" width="${lW - 1.8}" height="${lH - 1.8}" rx="15.1" ry="15.1" fill="none" stroke="url(#glass-rim)" stroke-width="1"/>`);
+      const lPadX = 20;
+      const lGap = 22;
+      const lH = 36;
+      const itemWidths = legendRoutes.map(([, route]) => 26 + 12 + Math.ceil(route.label.length * 12.2));
+      const lW = lPadX * 2 + itemWidths.reduce((a, b) => a + b, 0) + lGap * (legendRoutes.length - 1);
+      const lx = Math.round((totalW - lW) / 2);
+      const ly = pad + layout.canvasH - lH - 10;
+      const r = lH / 2;
+      const lSheenH = Math.round(lH * 0.52);
+      parts.push(`<rect x="${lx}" y="${ly}" width="${lW}" height="${lH}" rx="${r}" ry="${r}" fill="url(#legend-fill)" stroke="#191d24" stroke-opacity="0.14" stroke-width="1" filter="url(#legend-shadow)"/>`);
+      parts.push(`<rect x="${lx + 1}" y="${ly + 1}" width="${lW - 2}" height="${lSheenH}" rx="${r - 1}" ry="${r - 1}" fill="url(#glass-sheen)"/>`);
+      parts.push(`<rect x="${lx + 0.9}" y="${ly + 0.9}" width="${lW - 1.8}" height="${lH - 1.8}" rx="${r - 0.9}" ry="${r - 0.9}" fill="none" stroke="url(#glass-rim)" stroke-width="1"/>`);
+      let cx = lx + lPadX;
+      const ry = ly + lH / 2;
       legendRoutes.forEach(([, route], idx) => {
-        const ry = ly + lPadY + idx * rowH + 10;
-        parts.push(`<line x1="${lx + lPadX}" y1="${ry}" x2="${lx + lPadX + 26}" y2="${ry}" stroke="${route.color}" stroke-width="3" stroke-linecap="round"/>`);
-        parts.push(`<circle cx="${lx + lPadX + 26}" cy="${ry}" r="4.5" fill="${route.color}"/>`);
-        parts.push(`<circle cx="${lx + lPadX + 24.7}" cy="${ry - 1.3}" r="1.4" fill="#ffffff" fill-opacity="0.55"/>`);
-        parts.push(`<text x="${lx + lPadX + 38}" y="${ry + 4}" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="12" fill="#1c1d1a">${escapeXml(route.label)}</text>`);
+        parts.push(`<line x1="${cx}" y1="${ry}" x2="${cx + 26}" y2="${ry}" stroke="${route.color}" stroke-width="3" stroke-linecap="round"/>`);
+        parts.push(`<circle cx="${cx + 26}" cy="${ry}" r="4.5" fill="${route.color}"/>`);
+        parts.push(`<circle cx="${cx + 24.7}" cy="${ry - 1.3}" r="1.4" fill="#ffffff" fill-opacity="0.55"/>`);
+        parts.push(`<text x="${cx + 38}" y="${ry + 4.2}" font-family="-apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Arial, sans-serif" font-size="12" fill="#1c1d1a">${escapeXml(route.label)}</text>`);
+        cx += itemWidths[idx] + lGap;
       });
     }
 
